@@ -3,9 +3,31 @@ import assert from 'node:assert/strict';
 import {LESSONS} from '../src/data.js';
 import {freshState,lessonQuestions,buildSession} from '../src/progress.js';
 import {buildMoveSession} from '../src/battles.js';
-import {makeSession,finalizeSession,restoreSession} from '../src/session.js';
+import {makeSession,finalizeSession,restoreSession,canRetry} from '../src/session.js';
 
 const answer = q => ({value:q.value,correct:true,assisted:false});
+
+test('A retry can resume only on a missed practice answer and preserves the original result',()=>{
+  const questions = lessonQuestions(LESSONS[0],'6');
+  const s = makeSession('lesson','6',questions,'basics');
+  const wrong = questions[0].value === 0 ? 1 : 0;
+  assert.equal(canRetry(s),false);
+  s.answers.push({value:wrong,correct:false,assisted:false});
+  s.answered = true;
+  assert.equal(canRetry(s),true);
+  for (const choice of [null,wrong,questions[0].value]) {
+    const restored = restoreSession({...s,retry:{choice}});
+    assert.deepEqual(restored.retry,{choice});
+    assert.deepEqual(restored.answers,s.answers);
+  }
+  assert.throws(()=>restoreSession({...s,retry:{choice:9}}));
+  assert.throws(()=>restoreSession({...s,answers:[answer(questions[0])],retry:{choice:null}}));
+  assert.equal(canRetry({...s,mode:'challenge'}),false);
+  assert.equal(canRetry({...s,mode:'daily'}),false);
+  const legacy = {...s};
+  delete legacy.retry;
+  assert.deepEqual(restoreSession(legacy),s);
+});
 
 test('Lesson credit is committed on the final answer, once, with the unaided threshold',()=>{
   for(const assisted of [2,3]){

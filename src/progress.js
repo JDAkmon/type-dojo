@@ -63,7 +63,8 @@ export function stats(bucket,era,now=Date.now()) {
 }
 export function lessonQuestions(lesson,era) {
   const valid=typesFor(era);
-  return lesson.pairs.filter(p=>p.every(t=>valid.includes(t))).map(([a,...ds])=>({a,ds,key:matchupKey(a,ds),value:dualEffectiveness(a,ds,era)}));
+  const questions=lesson.pairs.filter(p=>p.every(t=>valid.includes(t))).map(([a,...ds])=>({a,ds,key:matchupKey(a,ds),value:dualEffectiveness(a,ds,era)}));
+  return spaceReversedMatchups(questions);
 }
 export function buildSession(mode,era,bucket,count=10,random=Math.random,now=Date.now()) {
   let pool=pairsFor(era);
@@ -92,7 +93,26 @@ export function buildSession(mode,era,bucket,count=10,random=Math.random,now=Dat
   }
   return selectQuestions(pool,bucket,count,random,now);
 }
-const shuffle=(questions,random)=>questions.map(p=>({p,order:random()})).sort((a,b)=>a.order-b.order).map(x=>x.p);
+function shuffle(questions,random) {
+  const shuffled=questions.map(p=>({p,order:random()})).sort((a,b)=>a.order-b.order).map(x=>x.p);
+  return spaceReversedMatchups(shuffled);
+}
+
+// Each directed matchup appears once. A neighboring third question can always separate a reciprocal pair.
+function spaceReversedMatchups(questions) {
+  if (questions.length < 3) return questions;
+  for (let i = 1; i < questions.length; i++) {
+    const previous = questions[i - 1];
+    const current = questions[i];
+    if (previous.ds.length !== 1 || current.ds.length !== 1) continue;
+    if (previous.a !== current.ds[0] || current.a !== previous.ds[0]) continue;
+
+    // Insert the following question between them, or the preceding one if the pair is last.
+    const swap = i + 1 < questions.length ? i : i - 2;
+    [questions[swap], questions[swap + 1]] = [questions[swap + 1], questions[swap]];
+  }
+  return questions;
+}
 function selectQuestions(pool,bucket,count,random,now,seeds=[]){
   if(count<=0)return [];
   // Prioritize unseen, missed, and overdue cells, while sampling available outcomes.

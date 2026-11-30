@@ -87,11 +87,11 @@ const resistanceMemories = {
 };
 const neutralMemories = {
   'Electric>Rock':'Picture a bolt striking a boulder. Rock alone lacks the immunity that protects Ground from Electric.',
-  'Rock>Electric':'A thrown stone has no special advantage against a spark. Ground is the type that hits Electric for 2×.',
+  'Rock>Electric':'Picture a thrown stone landing an ordinary hit. A Rock move does not get the grounding effect of an earthquake.',
   'Flying>Ground':'A bird can dive at an enemy on the ground. The immunity applies to Ground moves attacking Flying targets.',
   'Ghost>Fighting':'A Ghost attack can hit a fighter. It is the incoming Fighting attack that passes through Ghost.',
   'Fighting>Electric':'A punch can hit an Electric target, but it does not ground a charge the way a Ground attack does.',
-  'Normal>Fighting':'A trained fighter can overpower an ordinary opponent. An ordinary attack going the other way is neutral.',
+  'Normal>Fighting':'Picture an ordinary tackle landing on a fighter. Fighting training gives the defender no special protection from that tackle.',
   'Water>Flying':'A splash can still hit something in the air. Flying’s immunity applies to Ground attacks.',
   'Poison>Bug':'The bug spray memory hook applies only to Generation I. From Generation II onward, Bug is neutral to Poison attacks.'
 };
@@ -112,9 +112,7 @@ export function mnemonic(attack,defend,era='6') {
   }
   const result=`${attack} attacks ${defend} for 1× damage.`;
   if(neutralMemories[key])return `${result} ${neutralMemories[key]}`;
-  const reverse=effectiveness(defend,attack,era);
-  if(reverse!==1)return `${result} Swap the roles and ${defend} attacks ${attack} for ${multiplier(reverse)}.`;
-  return `${result} There is no type advantage, resistance, or immunity in either direction.`;
+  return `${result} ${defend} has no weakness, resistance, or immunity to an incoming ${attack} move.`;
 }
 export function pairsFor(era) { return typesFor(era).flatMap(a=>typesFor(era).map(d=>({a,ds:[d],key:matchupKey(a,[d]),value:effectiveness(a,d,era)}))); }
 export const LESSONS = [

@@ -14,6 +14,7 @@ import './storage.test.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {typesFor,pairsFor,effectiveness,dualEffectiveness,mnemonic,LESSONS} from '../src/data.js';
+import {recallClue} from '../src/clues.js';
 import {freshState,recordAnswer,mastered,due,stats,buildSession,lessonQuestions,validateState} from '../src/progress.js';
 
 // Independent historical fixtures transcribed from the pret game disassemblies.
@@ -68,7 +69,23 @@ test('Every legal matchup has a memory explanation',()=>{
  assert.match(mnemonic('Bug','Poison','2'),/Poison takes half damage from Bug/);
  assert.match(mnemonic('Dark','Steel','2'),/Generations II–V/);
  assert.match(mnemonic('Dark','Steel','6'),/Steel stops resisting Dark attacks in Generation VI/);
- assert.match(mnemonic('Poison','Fighting','6'),/^Poison attacks Fighting for 1×.*Fighting attacks Poison for ½×/);
+ assert.match(mnemonic('Poison','Fighting','6'),/^Poison attacks Fighting for 1×/);
+ assert.doesNotMatch(mnemonic('Poison','Fighting','6'),/½×/);
+});
+test('Clues invite a first attempt in every era and keep exact multipliers for the reveal',()=>{
+ for (const era of ['1','2','6']) {
+   for (const {a,ds} of pairsFor(era)) {
+     const clue=recallClue(a,ds,era);
+     assert.ok(clue.length>20,`${era} ${a} → ${ds}`);
+     assert.doesNotMatch(clue,/[\d½¼]×/);
+   }
+   const defenders=['Water','Ground'];
+   const dual=recallClue('Electric',defenders,era);
+   assert.match(dual,/Electric.*pure Water.*pure Ground.*Multiply/);
+ }
+ assert.notEqual(recallClue('Ice',['Fire'],'1'),recallClue('Ice',['Fire'],'2'));
+ assert.notEqual(recallClue('Dark',['Steel'],'2'),recallClue('Dark',['Steel'],'6'));
+ assert.notEqual(recallClue('Water',['Fire'],'1'),recallClue('Fire',['Water'],'1'));
 });
 test('Mastery requires three consecutive unaided correct answers with delayed recall',()=>{
  const b=freshState().eras['6'];let r;

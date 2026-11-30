@@ -7,7 +7,7 @@ import {readFile, mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {dualEffectiveness} from '../src/data.js';
-import {freshState,STORAGE_KEY} from '../src/progress.js';
+import {freshState,recordAnswer,STORAGE_KEY} from '../src/progress.js';
 import {SESSION_KEY} from '../src/session.js';
 import {RECOVERY_KEY} from '../src/storage.js';
 
@@ -53,6 +53,33 @@ try{
   browser=await chromium.launch(launchOptions);
   await runLearningBackBrowserTests(run,base);
   await runNavigationBrowserChecks(run,base);
+  await run('A returning beginner can reveal the rule without guessing or being primed with their earlier error',async(page,context)=>{
+    const state = freshState();
+    recordAnswer(state.eras['6'],'Water>Fire',false,false,1000,{selected:0});
+    await context.addInitScript(({key,state})=>localStorage.setItem(key,JSON.stringify(state)),{key:STORAGE_KEY,state});
+    await startLesson(page);
+    const reminder = page.locator('.mistake-reminder');
+    assert.match(await reminder.innerText(),/Follow the Water move into Fire/);
+    assert.doesNotMatch(await reminder.innerText(),/0×/);
+    await page.getByRole('button',{name:'Give me a clue'}).click();
+    const clue = page.locator('.quiz-clue');
+    assert.match(await clue.innerText(),/campfire/);
+    assert.doesNotMatch(await clue.innerText(),/2×/);
+    await clue.getByText('Show me the answer',{exact:true}).click();
+    assert.match(await clue.innerText(),/2× · Super effective/);
+    const before = (await saved(page)).eras['6'];
+    assert.equal(before.xp,2);
+    await page.getByRole('button',{name:'Back to choices'}).click();
+    assert.ok(await page.locator('.answer-options button').first().evaluate(button=>button===document.activeElement && button.getBoundingClientRect().top>=0));
+    assert.equal(await page.locator('.clue-answer[open]').count(),0);
+    await page.locator('[data-answer="2"]').click();
+    const after = (await saved(page)).eras['6'];
+    assert.equal(after.records['Water>Fire'].assisted,1);
+    assert.equal(after.records['Water>Fire'].streak,0);
+    await page.locator('[data-action="next"]').click();
+    await page.getByRole('button',{name:'Give me a clue'}).click();
+    assert.equal(await page.locator('.clue-answer[open]').count(),0);
+  },{viewport:{width:320,height:450}});
   await run('Chart labels stay in view while scrolling, and closing a hint returns focus to its cell',async page=>{
     await page.setViewportSize({width:320,height:560});
     await page.goto(base+'#chart');

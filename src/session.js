@@ -9,7 +9,12 @@ export const SESSION_KEY = 'type-dojo-session-v1';
 const modes = ['lesson','attack','defense','immunity','dual','review','challenge','focus','moves','daily'];
 
 export function makeSession(mode, era, questions, lesson = null, focusType = null, dailyDay = null) {
-  return {dailyDay, mode, era, questions, lesson, focusType, index:0, reviewIndex:null, answers:[], hint:false, answered:false, finalized:false};
+  return {dailyDay, mode, era, questions, lesson, focusType, index:0, reviewIndex:null, retry:null, answers:[], hint:false, answered:false, finalized:false};
+}
+
+export function canRetry(session) {
+  return !!session?.answered && session.answers[session.index]?.correct === false &&
+    !['daily','challenge'].includes(session.mode);
 }
 
 export function makeDailySession(era, now = Date.now()) {
@@ -88,5 +93,15 @@ export function restoreSession(value) {
     return {value:a.value, correct:a.value === q.value, assisted:a.assisted};
   });
   if (finalized !== (answers.length === questions.length)) throw new Error('Invalid completion state.');
-  return {...makeSession(mode,era,questions,lesson?.id || null,value.focusType || null,mode==='daily'?value.dailyDay:null), index, reviewIndex, answered, hint, finalized, answers};
+  const session = {...makeSession(mode,era,questions,lesson?.id || null,value.focusType || null,mode==='daily'?value.dailyDay:null), index, reviewIndex, answered, hint, finalized, answers};
+  if (hint && value.revealed === true) session.revealed = true;
+  if (value.retry != null) {
+    if (!canRetry(session)) throw new Error('Invalid retry position.');
+    const {choice} = value.retry;
+    const question = questions[index];
+    const allowed = mode === 'moves' ? question.moves.map((_,i)=>i) : question.ds.length === 2 ? [0,.25,.5,1,2,4] : [0,.5,1,2];
+    if (choice !== null && !allowed.includes(choice)) throw new Error('Invalid retry choice.');
+    session.retry = {choice};
+  }
+  return session;
 }

@@ -1,7 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {LESSONS,typesFor,dualEffectiveness,pairsFor} from '../src/data.js';
-import {freshState,recordAnswer,buildSession,buildStudySession,studyPriorities,courseStatus,recordChallenge,validateState,resetProgress,restoreProgress} from '../src/progress.js';
+import {freshState,recordAnswer,buildSession,buildStudySession,studyPriorities,courseStatus,recordChallenge,validateState,resetProgress,restoreProgress,lessonQuestions} from '../src/progress.js';
+import {makeSession,restoreSession} from '../src/session.js';
+import {matchupKey} from '../src/matchup.js';
+
+function assertSpaced(questions) {
+  for (let i = 1; i < questions.length; i++) {
+    const left = questions[i - 1], right = questions[i];
+    const reversed = left.ds.length === 1 && right.ds.length === 1 && left.a === right.ds[0] && right.a === left.ds[0];
+    assert.ok(!reversed, `Adjacent reversed matchups: ${left.key} and ${right.key}`);
+  }
+}
+
+test('Ground Zero spaces reciprocal matchups in every era and resumes older lessons in their saved order', () => {
+  for (const era of ['1','2','6']) {
+    for (const lesson of LESSONS) {
+      const questions = lessonQuestions(lesson,era);
+      const keys = lesson.pairs.filter(pair=>pair.every(type=>typesFor(era).includes(type))).map(([a,...ds])=>matchupKey(a,ds));
+      assert.deepEqual(questions.map(q=>q.key).sort(), [...keys].sort());
+      assertSpaced(questions);
+      if (!questions.length) continue;
+      const oldOrder = keys.map(key=>questions.find(q=>q.key === key));
+      const oldSession = makeSession('lesson',era,oldOrder,lesson.id);
+      oldSession.index = 1;
+      oldSession.answers = [{value:oldOrder[0].value,correct:true,assisted:false}];
+      assert.deepEqual(restoreSession(oldSession).questions,oldOrder);
+    }
+  }
+});
+
+test('Practice and personal review keep selected matchups while separating reversed questions, even at the end', () => {
+  for (const era of ['1','2','6']) {
+    const keys = ['Normal>Fire','Fire>Normal','Water>Normal'];
+    for (const order of [keys, [...keys].reverse()]) {
+      const bucket = freshState().eras[era];
+      for (const key of order) recordAnswer(bucket,key,false,false,10);
+      const review = buildSession('review',era,bucket,3,()=>.5,11);
+      assert.deepEqual(review.map(q=>q.key).sort(),[...keys].sort());
+      assertSpaced(review);
+      assertSpaced(buildStudySession(era,bucket,12,()=>.5,11));
+      for (const mode of ['attack','defense','immunity']) assertSpaced(buildSession(mode,era,bucket,30,()=>.5,11));
+    }
+    const bucket = freshState().eras[era];
+    for (const key of keys.slice(0,2)) recordAnswer(bucket,key,false,false,10);
+    assert.deepEqual(buildSession('review',era,bucket,2,()=>.5,11).map(q=>q.key),keys.slice(0,2));
+  }
+});
 
 test('Immunity detective mixes zero and nonzero outcomes without repeats in every era',()=>{
   for(const era of ['1','2','6'])for(const count of [2,4,6,10,20])for(const seed of [.01,.3,.9]){

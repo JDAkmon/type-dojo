@@ -1,0 +1,74 @@
+import { effectiveness, typesFor } from './data.js';
+
+// Questions invite recall before an answer. Mnemonics explain the rule after a reveal.
+const prompts = {
+  'Water>Fire': 'Picture a bucket of water landing on a campfire. What happens to the flames?',
+  'Fire>Grass': 'Imagine a flame catching on dry leaves. Which side has the advantage?',
+  'Grass>Water': 'Think of roots reaching into a pool. Which side makes use of the other?',
+  'Fire>Water': 'The flame is the incoming attack. What happens when it meets a wave?',
+  'Grass>Fire': 'Picture a vine brushing a flame. How well would the vine hold up as an attack?',
+  'Water>Grass': 'The plant is receiving the splash. What can its roots do with water?',
+  'Fire>Fire': 'A little flame lands in a bonfire. Is the bonfire especially vulnerable to more heat?',
+  'Water>Water': 'A splash lands in a pool. Think about how the pool handles more water.',
+  'Electric>Water': 'Picture lightning striking a pool. Which type is receiving the bolt?',
+  'Electric>Flying': 'Picture a bird in a thunderstorm. This time the lightning is the attack.',
+  'Electric>Ground': 'Picture a lightning rod carrying a bolt into the earth. Where does the charge go?',
+  'Electric>Rock': 'Look closely at the defender. It is pure Rock. Would the rule for an Electric move hitting Ground apply?',
+  'Ground>Electric': 'An earthquake hits a live wire. This time the earth is attacking. What happens to the wire?',
+  'Rock>Electric': 'The move is a thrown stone. Does it have the same effect on an Electric target as an earthquake?',
+  'Ground>Flying': 'Picture an earthquake beneath a bird in flight. Can the shaking ground reach it?',
+  'Flying>Ground': 'Picture a bird diving at a target on the ground. Can the bird reach the target?',
+  'Normal>Ghost': 'Picture an ordinary tackle aimed at a spirit. Can it make contact?',
+  'Fighting>Ghost': 'Imagine a fighter throwing a punch through a spirit. Does the punch connect?',
+  'Ghost>Normal': 'A spirit is trying to touch an ordinary target. Recall the special rule for these two types.',
+  'Flying>Bug': 'Picture a bird swooping toward an insect. Which one is the natural prey?',
+  'Rock>Flying': 'Think of a stone striking a wing. Which side is taking the hit?',
+  'Fighting>Rock': 'Picture a martial artist chopping a stone slab. What happens to the slab?',
+  'Bug>Grass': 'Imagine a caterpillar chewing through a leaf. Which side takes the damage?',
+  'Rock>Ice': 'Picture a stone striking a sheet of ice. Which material cracks?',
+  'Ice>Grass': 'Picture a frost settling on tender leaves. How well do the leaves cope?',
+  'Ice>Flying': 'Picture ice forming on a bird’s wings. What happens to the bird’s flight?',
+  'Ice>Ground': 'Picture a hard freeze spreading through the soil. The ice is the incoming attack.',
+  'Ice>Dragon': 'Use the picture of a dragon shivering in the cold. How does it handle an Ice attack?',
+  'Psychic>Fighting': 'Think of the saying “mind over muscle.” Which side is using the move?',
+  'Psychic>Poison': 'Picture a focused mind clearing away a cloud of toxins. Which side is the target?',
+  'Psychic>Dark': 'Picture a mind reader facing a mind shrouded in darkness. Can the reader reach it?',
+  'Poison>Steel': 'Picture a drop of venom on a metal shield. Can the metal itself be poisoned?',
+  'Fighting>Dark': 'Picture a disciplined fighter facing a trickster. Who has the edge?',
+  'Fire>Steel': 'Picture a steel bar inside a furnace. What does the heat do to the metal?',
+  'Dragon>Fairy': 'Picture a dragon’s breath meeting a fairy’s protective spell. Can the attack get through?',
+  'Steel>Fairy': 'Think of iron breaking a fairy’s enchantment. Which side is attacking?',
+};
+
+function singleClue(attack, defender, era) {
+  const pair = `${attack}>${defender}`;
+  if (pair === 'Ghost>Psychic') return era === '1'
+    ? 'Think back to Red, Blue, and Yellow. Did a Ghost attack actually connect with a Psychic target in those games?'
+    : 'Picture a haunting breaking someone’s concentration. You are using the chart from Generation II or later.';
+  if (pair === 'Ice>Fire') return era === '1'
+    ? 'Fire gained its resistance to Ice in Generation II. Which chart is this question using?'
+    : 'Picture the Fire defender melting an incoming shard of ice. How much of the hit gets through?';
+  if (pair === 'Bug>Poison' || pair === 'Poison>Bug') {
+    if (era === '1') return 'In the original games, picture bug spray hurting a swarm and the swarm cracking the vial. Which side is attacking this time?';
+    return attack === 'Bug' ? 'Picture fumes from the Poison defender thinning out an incoming swarm. How much of the swarm reaches it?'
+      : 'The old bug-spray rule changed after Generation I. Does pure Bug still have a weakness to Poison in this era?';
+  }
+  if (defender === 'Steel' && (attack === 'Ghost' || attack === 'Dark')) return era === '2'
+    ? `Picture steel armor dulling an incoming ${attack} attack. This is the older Steel chart.`
+    : `Steel’s defenses changed in Generation VI. Does it still resist incoming ${attack} moves?`;
+  if (prompts[pair]) return prompts[pair];
+
+  // Give one complete, era-correct chart group as a foothold for an unfamiliar pair.
+  const types = typesFor(era);
+  const weak = types.filter(type => effectiveness(attack, type, era) === 2);
+  if (weak.length) {
+    const targets = weak.length === 1 ? weak[0] : weak.slice(0, -1).join(', ') + ' and ' + weak.at(-1);
+    return `In this era, only ${targets} ${weak.length === 1 ? 'is' : 'are'} weak to ${attack} moves. Is ${defender} in that group? If it isn’t, think about how well it can take the hit.`;
+  }
+  return `Normal moves never hit a type for extra damage. Does ${defender} resist ordinary hits, avoid them entirely, or take them normally?`;
+}
+
+export function recallClue(attack, defenders, era) {
+  if (defenders.length === 1) return singleClue(attack, defenders[0], era);
+  return `Keep ${attack} as the move. First picture it hitting pure ${defenders[0]}, then pure ${defenders[1]}. Multiply both matchup factors to get the final multiplier.`;
+}
