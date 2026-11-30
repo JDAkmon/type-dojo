@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {BATTLE_SETS} from '../src/battle-data.js';
-import {buildMoveSession,recordMoveChoice} from '../src/battles.js';
+import {buildMoveSession,recordMoveChoice,mistakeExplanation} from '../src/battles.js';
 import {byId,availablePokemon,pokemonTypes} from '../src/pokemon.js';
 import {dualEffectiveness,typesFor} from '../src/data.js';
 import {freshState,validateState,mastered,buildStudySession,stats} from '../src/progress.js';
@@ -51,4 +51,13 @@ test('Tied best moves count equally and move choice never grants multiplier mast
   assert.ok(buildStudySession('6',b,6,()=>.5,2001).some(q=>q.key===key));
   assert.deepEqual(validateState(s),s);
   assert.equal(s.eras['1'].battles.attempts,0);
+});
+
+test('Immunity feedback distinguishes a single defender type from two factors',()=>{
+  const single=mistakeExplanation({a:'Electric',ds:['Ground'],value:0},2,'6');
+  assert.match(single,/Ground is immune to Electric attacks/);
+  assert.doesNotMatch(single,/other type|both defending types/);
+  const dual=mistakeExplanation({a:'Electric',ds:['Water','Ground'],value:0},2,'6');
+  assert.match(dual,/Electric → Water is 2×, Electric → Ground is 0×/);
+  assert.match(dual,/A zero factor makes the product zero/);
 });

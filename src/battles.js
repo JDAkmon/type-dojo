@@ -1,6 +1,6 @@
 import {BATTLE_SETS} from './battle-data.js';
 import {availablePokemon,pokemonTypes} from './pokemon.js';
-import {dualEffectiveness,multiplier,mnemonic} from './data.js';
+import {dualEffectiveness,effectiveness,multiplier,mnemonic} from './data.js';
 import {matchupKey} from './matchup.js';
 
 export function buildMoveSession(era,bucket,count=8,random=Math.random){
@@ -41,9 +41,18 @@ export function recordMoveChoice(bucket,q,index,now=Date.now()){
 }
 
 export function mistakeExplanation(q,selected,era){
-  const start=`You chose ${multiplier(selected)}; this matchup is ${multiplier(q.value)}.`;
-  if(q.value===0)return `${start} ${q.ds.find(d=>dualEffectiveness(q.a,[d],era)===0)} blocks ${q.a}-type attacks completely. An immunity overrides the other type.`;
-  if(q.ds.length===2)return `${start} Check both defending types: ${q.ds.map(d=>`${q.a} → ${d} is ${multiplier(dualEffectiveness(q.a,[d],era))}`).join(', ')}. Multiply those two values.`;
-  if(selected!==q.value&&dualEffectiveness(q.ds[0],[q.a],era)===selected)return `${start} The direction matters: ${q.a} is attacking ${q.ds[0]}. The reverse matchup has a different result.`;
-  return `${start} ${mnemonic(q.a,q.ds[0],era)}`;
+  const start=`You chose ${multiplier(selected)}. This matchup is ${multiplier(q.value)}.`;
+  if(q.ds.length===2){
+    const factors=q.ds.map(d=>effectiveness(q.a,d,era));
+    const matchups=q.ds.map((d,index)=>`${q.a} → ${d} is ${multiplier(factors[index])}`).join(', ');
+    const rule=q.value===0?'A zero factor makes the product zero.':'Multiply the two values.';
+    return `${start} Check both defending types. ${matchups}. ${rule}`;
+  }
+  const [defender]=q.ds;
+  const hook=mnemonic(q.a,defender,era);
+  if(q.value===0)return `${start} ${defender} is immune to ${q.a} attacks. ${hook}`;
+  if(selected!==q.value&&effectiveness(defender,q.a,era)===selected){
+    return `${start} ${q.a} attacks ${defender} in this question, so read the matchup in that direction. ${hook}`;
+  }
+  return `${start} ${hook}`;
 }

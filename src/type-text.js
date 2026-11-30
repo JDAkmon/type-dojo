@@ -1,7 +1,15 @@
-// Decorative memory cues beside formal type names in explanatory prose.
-const EMOJI={Normal:'⚪',Fire:'🔥',Water:'💧',Electric:'⚡',Grass:'🌿',Ice:'❄️',Fighting:'🥊',Poison:'☠️',Ground:'🌍',Flying:'🪽',Psychic:'🔮',Bug:'🐛',Rock:'🪨',Ghost:'👻',Dragon:'🐉',Dark:'🌑',Steel:'⚙️',Fairy:'🧚'};
-const typeWords=new RegExp(`\\b(${Object.keys(EMOJI).map(t=>t==='Ground'?'Ground(?!\\s+Zero\\b)':t).join('|')})\\b`,'g');
-const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function typeText(text){
-  return String(text).split(typeWords).map(part=>Object.hasOwn(EMOJI,part)?`<span class="type-word"><span class="type-text-emoji" aria-hidden="true">${EMOJI[part]}</span>${part}</span>`:escape(part)).join('');
+import { TYPES } from './data.js';
+
+// Ground Zero is the course name. The other matches are formal type names.
+const words = TYPES.map(type => type === 'Ground' ? 'Ground(?!\\s+Zero\\b)' : type);
+const typeWords = new RegExp(`\\b(${words.join('|')})\\b`, 'g');
+const emojiDirectory = new URL('../assets/type-emoji/', import.meta.url);
+const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'};
+
+export function typeText(text) {
+  const escaped = String(text).replace(/[&<>"']/g, ch => entities[ch]);
+  return escaped.replace(typeWords, type => {
+    const src = new URL(`${type.toLowerCase()}.svg`, emojiDirectory).href;
+    return `<span class="type-word"><img class="type-text-emoji" src="${src}" width="16" height="16" alt="">${type}</span>`;
+  });
 }

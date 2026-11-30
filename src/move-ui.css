@@ -60,3 +60,33 @@
   .move-info summary .move-game{width:100%;order:3}
 }
 @media(prefers-reduced-motion:reduce){.answer-option{transition:none}.answer-option:hover:not(:disabled),.answer-option:focus-visible:not(:disabled){translate:none}}
+
+/* The matrix scrolls inside its own frame; both axes stay labeled. */
+.chart-wrap {
+  max-width: 100%;
+  max-height: min(76vh, 840px);
+  scroll-padding: 76px 8px 8px 104px;
+}
+.type-chart { border-spacing: 3px; }
+.type-chart caption { font-size: 13px; color: #516250; }
+.type-chart thead th { height: 74px; }
+.type-chart .corner {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  min-width: 94px;
+  font-size: 12px;
+  color: #465646;
+}
+.type-chart .column-type > span:last-child { font-size: 12px; color: #384b3e; }
+.type-chart tbody th .type-badge { font-size: 12px; }
+.type-chart td { min-width: 50px; }
+.type-chart .chart-cell { min-width: 50px; height: 44px; font-size: 15px; font-weight: 650; }
+.chart-wrap:focus-visible, .chart-cell:focus-visible { outline: 3px solid #384f70; outline-offset: -3px; }
+.chart-legend { font-size: 13px; gap: 10px 18px; color: #4d5e52; }
+.chart-legend i { font-size: 12px; }
+.chart-legend .effect-0, .chart-cell.effect-0 { color: #5b446f; }
+.chart-legend .effect-half, .chart-cell.effect-half { color: #745514; }
+.chart-legend .effect-1, .chart-cell.effect-1 { color: #50594f; }
+.chart-legend .effect-2, .chart-cell.effect-2 { color: #345923; }
+.type-chart tr:has(.chart-cell:is(:hover, :focus-visible)) > th { box-shadow: inset 3px 0 #647c5c; }

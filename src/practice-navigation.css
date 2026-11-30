@@ -1,0 +1,19 @@
+.quiz-response {
+  display: flow-root;
+}
+
+.quiz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-block: 16px;
+}
+
+.quiz-response .key-help {
+  margin-top: 10px;
+}
+
+.move-choice-panel .quiz-response {
+  margin-bottom: 20px;
+}

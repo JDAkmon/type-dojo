@@ -53,50 +53,68 @@ const memories = {
  'Grass>Water':'Plants drink up water.', 'Grass>Ground':'Roots break through soil.', 'Grass>Rock':'Roots crack a stone path.',
  'Ice>Grass':'Frost kills tender plants.', 'Ice>Ground':'The ground freezes solid.', 'Ice>Flying':'Icy wings cannot stay aloft.', 'Ice>Dragon':'Picture a cold-blooded dragon shivering.',
  'Fighting>Normal':'A trained fighter outmatches an ordinary opponent.', 'Fighting>Ice':'A karate chop breaks a block of ice.', 'Fighting>Rock':'A martial artist breaks a stone slab.', 'Fighting>Dark':'A hero fights dirty tricks.', 'Fighting>Steel':'A strong fighter bends a steel bar.',
- 'Poison>Grass':'Toxins make a plant wilt.', 'Poison>Fairy':'Poison spoils a magical forest.', 'Poison>Bug':'Bug spray poisons insects. This matchup is only 2× in Generation I.',
- 'Ground>Fire':'Throw soil over a campfire to smother it.', 'Ground>Electric':'The earth grounds electricity.', 'Ground>Poison':'Picture the earth burying a toxic spill.', 'Ground>Rock':'An earthquake splits a boulder.', 'Ground>Steel':'An earthquake buckles steel beams.',
- 'Flying>Grass':'A bird plucks leaves from a plant.', 'Flying>Fighting':'A fighter cannot reach a bird in the air.', 'Flying>Bug':'Birds eat bugs.',
+ 'Poison>Grass':'Toxins make a plant wilt.', 'Poison>Fairy':'Poison spoils a magical forest.', 'Poison>Bug':'Picture bug spray hitting a bug. Poison hits Bug for 2× in Generation I.',
+ 'Ground>Fire':'Throw soil over a campfire to smother it.', 'Ground>Electric':'Picture a Ground attack burying a live wire and draining its charge.', 'Ground>Poison':'Picture the earth burying a toxic spill.', 'Ground>Rock':'An earthquake splits a boulder.', 'Ground>Steel':'An earthquake buckles steel beams.',
+ 'Flying>Grass':'A bird plucks leaves from a plant.', 'Flying>Fighting':'Picture a bird diving past the guard of a fighter who expects punches from the front.', 'Flying>Bug':'Birds eat bugs.',
  'Psychic>Fighting':'Mind over muscle.', 'Psychic>Poison':'Picture a focused mind purging toxins.',
- 'Bug>Grass':'Bugs munch leaves.', 'Bug>Psychic':'A creepy-crawly breaks your concentration.', 'Bug>Dark':'Picture a tiny bug outsmarting a sneaky villain.', 'Bug>Poison':'In the original games, imagine a bug thriving in toxic sludge. This rule changes after Generation I.',
+ 'Bug>Grass':'Bugs munch leaves.', 'Bug>Psychic':'A creepy-crawly breaks your concentration.', 'Bug>Dark':'Picture a tiny bug outsmarting a sneaky villain.', 'Bug>Poison':'Picture a swarm cracking open a vial of poison. In Generation I, Bug and Poison each hit the other for 2×.',
  'Rock>Fire':'A ring of stones contains a campfire.', 'Rock>Ice':'A rock shatters ice.', 'Rock>Flying':'A stone knocks a bird out of the sky.', 'Rock>Bug':'A stone squashes a bug.',
- 'Ghost>Psychic':'A haunting frightens the mind. In Generation I, the game instead makes Psychic immune.', 'Ghost>Ghost':'Only a spirit can really fight another spirit.',
- 'Dragon>Dragon':'Send a dragon to battle a dragon.', 'Dark>Psychic':'Dark tricks disrupt a focused mind.', 'Dark>Ghost':'Picture darkness swallowing a ghost.',
+ 'Ghost>Psychic':'Picture a haunting breaking a Psychic target’s concentration. Ghost hits Psychic for 2× from Generation II onward.', 'Ghost>Ghost':'Picture one spirit grabbing another, even where an ordinary punch would pass through.',
+ 'Dragon>Dragon':'Picture one dragon aiming for a gap in another dragon’s scales.', 'Dark>Psychic':'Dark tricks disrupt a focused mind.', 'Dark>Ghost':'Picture a Dark attack making a Ghost’s outline fade.',
  'Steel>Ice':'A steel pick breaks ice.', 'Steel>Rock':'A metal drill cuts through stone.', 'Steel>Fairy':'Imagine iron breaking a fairy’s spell.',
  'Fairy>Fighting':'Magic outwits brute strength.', 'Fairy>Dragon':'In fairy tales, magic defeats the dragon.', 'Fairy>Dark':'A fairy’s light drives away darkness.',
  'Normal>Ghost':'An ordinary punch passes through a ghost.', 'Fighting>Ghost':'You cannot punch a spirit.', 'Ghost>Normal':'Picture the normal world ignoring a haunting.',
- 'Electric>Ground':'The ground safely carries away the charge: zero damage.', 'Ground>Flying':'An earthquake cannot hit something in the air.', 'Psychic>Dark':'A dark mind blocks psychic tricks.', 'Poison>Steel':'Metal cannot be poisoned.', 'Dragon>Fairy':'A fairy’s magic completely blocks a dragon’s attack.'
+ 'Electric>Ground':'An incoming bolt drains into the earth. Electric attacks deal zero damage to Ground.', 'Ground>Flying':'An earthquake cannot hit something in the air.', 'Psychic>Dark':'A dark mind blocks psychic tricks.', 'Poison>Steel':'Metal cannot be poisoned.', 'Dragon>Fairy':'A fairy’s magic completely blocks a dragon’s attack.'
 };
 const resistanceMemories = {
  'Normal>Rock':'An ordinary hit barely dents a boulder.', 'Normal>Steel':'An everyday attack bounces off metal armor.',
- 'Fire>Fire':'Adding a flame to a bonfire does not bother it much.', 'Fire>Water':'Water douses the incoming flame.', 'Fire>Rock':'A stone fireplace withstands the heat.', 'Fire>Dragon':'A fire-breathing dragon is used to heat.',
+ 'Fire>Fire':'Adding a flame to a bonfire does not bother it much.', 'Fire>Water':'An incoming flame loses heat as it meets a wave.', 'Fire>Rock':'A stone fireplace withstands the heat.', 'Fire>Dragon':'A fire-breathing dragon is used to heat.',
  'Water>Water':'A splash disappears into a pool.', 'Water>Grass':'A thirsty plant drinks up the splash.', 'Water>Dragon':'Picture an ancient dragon shrugging off a splash.',
  'Electric>Electric':'An electric creature is already charged up.', 'Electric>Grass':'Imagine a plant wrapped in insulating leaves.', 'Electric>Dragon':'Picture a dragon’s scales shrugging off a little lightning spark.',
- 'Grass>Fire':'Leaves burn up before they can bother a flame.', 'Grass>Grass':'Plants tangle together without doing much harm.', 'Grass>Poison':'Toxic sludge makes incoming leaves wilt.', 'Grass>Flying':'A bird rises above the tangled plants.', 'Grass>Bug':'The bug eats the leaves sent its way.', 'Grass>Dragon':'A mighty dragon shrugs off a handful of leaves.', 'Grass>Steel':'Soft leaves cannot dent metal armor.',
+ 'Grass>Fire':'The tips of an incoming vine singe when it brushes a flame.', 'Grass>Grass':'Plants tangle together without doing much harm.', 'Grass>Poison':'Toxic sludge makes incoming leaves wilt.', 'Grass>Flying':'A bird skims over an attack of tangled vines and takes only a few scratches.', 'Grass>Bug':'The bug eats the leaves sent its way.', 'Grass>Dragon':'A mighty dragon shrugs off a handful of leaves.', 'Grass>Steel':'Soft leaves lose force against metal armor.',
  'Ice>Fire':'Fire melts the incoming ice. This resistance begins in Generation II.', 'Ice>Water':'Picture an ice cube melting into a larger pool.', 'Ice>Ice':'An icy creature is already used to the cold.', 'Ice>Steel':'Imagine a steel shield stopping flying ice shards.',
- 'Fighting>Poison':'Picture toxic fumes weakening a fighter’s punch.', 'Fighting>Flying':'A bird dodges a punch by flying higher.', 'Fighting>Psychic':'A focused mind anticipates a fighter’s punch.', 'Fighting>Bug':'A tiny bug is a difficult punching target.', 'Fighting>Fairy':'Picture a magical charm softening a punch.',
- 'Poison>Poison':'A poisonous creature is already used to toxins.', 'Poison>Ground':'Picture soil absorbing a toxic spill.', 'Poison>Rock':'Imagine poison sliding off a stone wall.', 'Poison>Ghost':'A spirit has little physical body for poison to harm.',
+ 'Fighting>Poison':'Picture a Poison target surrounded by fumes that weaken the incoming punch.', 'Fighting>Flying':'A bird takes a glancing punch as it lifts off.', 'Fighting>Psychic':'A focused mind anticipates a fighter’s punch.', 'Fighting>Bug':'A tiny bug is a difficult punching target.', 'Fighting>Fairy':'Picture a magical charm softening a punch.',
+ 'Poison>Poison':'A poisonous creature is already used to toxins.', 'Poison>Ground':'Picture soil absorbing some of a toxic spill.', 'Poison>Rock':'Imagine poison mostly running off a stone wall.', 'Poison>Ghost':'Poison grazes the outline of a spirit, which has little body to harm.',
  'Ground>Grass':'Roots hold soil together against an earth attack.', 'Ground>Bug':'Picture a burrowing bug comfortable in shifting soil.',
  'Flying>Electric':'A bird has trouble flying through a lightning storm.', 'Flying>Rock':'A solid cliff withstands wind and wings.', 'Flying>Steel':'Metal armor withstands a wing strike.',
  'Psychic>Psychic':'A trained mind recognizes another mind’s tricks.', 'Psychic>Steel':'Imagine a metal helmet shielding the mind.',
- 'Bug>Fire':'An attacking bug hesitates at the heat.', 'Bug>Fighting':'Picture a fighter brushing an insect aside.', 'Bug>Poison':'A toxic cloud holds off attacking bugs. This resistance starts in Generation II.', 'Bug>Flying':'A bird snaps up an incoming bug.', 'Bug>Ghost':'Picture a bug’s bite slipping through a spirit.', 'Bug>Steel':'A little bite barely dents metal.', 'Bug>Fairy':'Imagine a magical forest charming its bugs into calm.',
+ 'Bug>Fire':'An attacking bug hesitates at the heat.', 'Bug>Fighting':'Picture a fighter brushing an insect aside.', 'Bug>Poison':'Picture fumes from the Poison defender thinning out an attacking swarm. This resistance starts in Generation II.', 'Bug>Flying':'A bird snaps up some of an incoming swarm.', 'Bug>Ghost':'Picture a bug grazing the edge of a spirit.', 'Bug>Steel':'A little bite barely dents metal.', 'Bug>Fairy':'Imagine a magical forest calming the attacking swarm.',
  'Rock>Fighting':'A fighter breaks the incoming stone.', 'Rock>Ground':'The earth absorbs a falling rock.', 'Rock>Steel':'A steel shield stops the stone.',
- 'Ghost>Dark':'Imagine darkness swallowing an incoming haunting.', 'Dragon>Steel':'A dragon’s claws scrape against a steel shield.',
+ 'Ghost>Dark':'Imagine a dark cloak dimming a Ghost’s eerie glow.', 'Dragon>Steel':'A dragon’s claws scrape against a steel shield.',
  'Dark>Fighting':'A disciplined fighter resists dirty tricks.', 'Dark>Dark':'A sneaky creature already knows those tricks.', 'Dark>Fairy':'A fairy’s light holds back dark tricks.',
  'Steel>Fire':'A furnace softens the incoming metal.', 'Steel>Water':'Picture water cushioning a falling metal blade.', 'Steel>Electric':'Imagine a magnet holding back a metal weapon.', 'Steel>Steel':'Two metal shields clash with little advantage.',
  'Fairy>Fire':'Imagine a flame burning through a delicate enchantment.', 'Fairy>Poison':'Toxic sludge spoils a fairy’s magic.', 'Fairy>Steel':'Iron armor wards off a fairy’s spell.'
 };
+const neutralMemories = {
+  'Electric>Rock':'Picture a bolt striking a boulder. Rock alone lacks the immunity that protects Ground from Electric.',
+  'Rock>Electric':'A thrown stone has no special advantage against a spark. Ground is the type that hits Electric for 2×.',
+  'Flying>Ground':'A bird can dive at an enemy on the ground. The immunity applies to Ground moves attacking Flying targets.',
+  'Ghost>Fighting':'A Ghost attack can hit a fighter. It is the incoming Fighting attack that passes through Ghost.',
+  'Fighting>Electric':'A punch can hit an Electric target, but it does not ground a charge the way a Ground attack does.',
+  'Normal>Fighting':'A trained fighter can overpower an ordinary opponent. An ordinary attack going the other way is neutral.',
+  'Water>Flying':'A splash can still hit something in the air. Flying’s immunity applies to Ground attacks.',
+  'Poison>Bug':'The bug spray memory hook applies only to Generation I. From Generation II onward, Bug is neutral to Poison attacks.'
+};
 export function mnemonic(attack,defend,era='6') {
   const value=effectiveness(attack,defend,era);
-  if(era==='1'&&attack==='Ghost'&&defend==='Psychic') return 'An original-game quirk: Ghost passes straight through Psychic. Trust the game’s 0× rule, even though later games reverse it.';
-  if(era==='1'&&attack==='Ice'&&defend==='Fire') return 'In Generation I, Ice deals normal damage to Fire. Fire only gains Ice resistance in Generation II.';
-  if(era==='2'&&['Ghost','Dark'].includes(attack)&&defend==='Steel') return 'Old steel armor blocks spooky shadows. Steel resists Ghost and Dark only in Generations II–V.';
-  if(value===2||value===0) return memories[`${attack}>${defend}`]||`${attack} deals ${multiplier(value)} damage to ${defend}.`;
-  if(value===.5) {
-    if(resistanceMemories[`${attack}>${defend}`]) return `${resistanceMemories[`${attack}>${defend}`]} ${defend} takes half damage from ${attack}.`;
-    const reverse=memories[`${defend}>${attack}`];
-    return reverse&&effectiveness(defend,attack,era)===2?`${reverse} Here, ${defend} also withstands ${attack}: half damage.`:`Picture ${defend} wearing a shield labeled “${attack}”: this attack does half damage. Memorize this direction; resistance is not always mutual.`;
+  const key=`${attack}>${defend}`;
+  if(era==='1'&&key==='Ghost>Psychic') return 'In Generation I, the Ghost attack passes straight through Psychic for 0×. The same attack becomes super effective in Generation II.';
+  if(era==='1'&&key==='Ice>Fire') return 'Ice is neutral against Fire in Generation I. Fire starts resisting Ice in Generation II.';
+  if(defend==='Steel'&&['Ghost','Dark'].includes(attack)){
+    if(era==='2')return `Picture steel armor dulling the incoming ${attack} attack. Steel resists Ghost and Dark in Generations II–V.`;
+    return `Steel stops resisting ${attack} attacks in Generation VI. Against pure Steel, the matchup is now neutral.`;
   }
-  return `No special advantage here: ${attack} deals normal damage to ${defend}. Learn the direction—swapping attacker and defender can change the result.`;
+  if(value===2||value===0) return memories[key]||`${attack} attacks ${defend} for ${multiplier(value)}.`;
+  if(value===.5) {
+    const memory=resistanceMemories[key];
+    const result=`${defend} takes half damage from ${attack}.`;
+    return memory?`${memory} ${result}`:result;
+  }
+  const result=`${attack} attacks ${defend} for 1× damage.`;
+  if(neutralMemories[key])return `${result} ${neutralMemories[key]}`;
+  const reverse=effectiveness(defend,attack,era);
+  if(reverse!==1)return `${result} Swap the roles and ${defend} attacks ${attack} for ${multiplier(reverse)}.`;
+  return `${result} There is no type advantage, resistance, or immunity in either direction.`;
 }
 export function pairsFor(era) { return typesFor(era).flatMap(a=>typesFor(era).map(d=>({a,ds:[d],key:matchupKey(a,[d]),value:effectiveness(a,d,era)}))); }
 export const LESSONS = [
@@ -104,6 +122,6 @@ export const LESSONS = [
  {id:'elements',title:'A spark of understanding',tag:'LESSON 02',description:'Electricity, ice, and the difference between 0× and 1×.',types:['Electric','Ice','Ground'],text:'Super effective means 2× damage; resistance means ½×; neutral means 1×; immunity means 0×. Electric beats Water and Flying, but cannot hit Ground at all. Ice beats Grass, Ground, Flying, and Dragon. Type advantage alone is not a guaranteed win.',pairs:[['Electric','Water'],['Electric','Ground'],['Ice','Grass'],['Ice','Ground'],['Electric','Flying'],['Ice','Dragon'],['Electric','Fire'],['Ice','Fire']]},
  {id:'physical',title:'Earth, sky & a little muscle',tag:'LESSON 03',description:'Connect physical types with pictures you can remember.',types:['Rock','Ground','Flying','Fighting','Bug'],text:'Ground is soil; Rock is stone. They are different types. Ground beats Electric but Rock does not. Birds eat bugs, rocks knock birds down, and fighters smash rocks. Remember the attack’s direction: Flying attacks hit Ground normally, but Ground attacks cannot hit Flying.',pairs:[['Ground','Electric'],['Rock','Electric'],['Flying','Bug'],['Rock','Flying'],['Fighting','Rock'],['Ground','Flying'],['Bug','Grass'],['Rock','Ice']]},
  {id:'strange',title:'Expect the unexpected',tag:'LESSON 04',description:'Learn Psychic, Poison, Ghost, and tricky immunities.',types:['Psychic','Poison','Ghost','Normal'],text:'Some rules are game logic rather than everyday logic. Normal and Fighting attacks cannot hit Ghost. Psychic beats Fighting and Poison. Ghost beats Psychic in Generation II onward, but does no damage in Generation I. The selected era always determines the correct answer.',pairs:[['Normal','Ghost'],['Fighting','Ghost'],['Psychic','Fighting'],['Psychic','Poison'],['Ghost','Psychic'],['Bug','Poison'],['Poison','Bug'],['Ghost','Normal']]},
- {id:'later',title:'The chart grows up',tag:'LESSON 05',description:'Discover the types added in later games.',types:['Dark','Steel','Fairy'],text:'Generation II adds Dark and Steel. Dark is immune to Psychic. Steel is immune to Poison. Generation VI adds Fairy, which is immune to Dragon and weak to Steel and Poison. Steel loses its Ghost and Dark resistances in Generation VI.',pairs:[['Psychic','Dark'],['Poison','Steel'],['Fighting','Dark'],['Fire','Steel'],['Ghost','Steel'],['Dark','Steel'],['Dragon','Fairy'],['Steel','Fairy']]},
+ {id:'later',title:'The chart grows up',tag:'LESSON 05',description:'Discover the types added in later games.',types:['Dark','Steel','Fairy'],text:'Generation II adds Dark and Steel. Dark is immune to Psychic. Steel is immune to Poison. Generation VI adds Fairy, which is immune to Dragon and weak to Steel and Poison. Steel loses its Ghost and Dark resistances in Generation VI.',textByEra:{'2':'Generation II adds Dark and Steel. Dark is immune to Psychic, and Fighting hits Dark for 2×. Steel is immune to Poison and weak to Fire. In Generations II–V, Steel also takes half damage from Ghost and Dark. Keep those two resistances in mind when going back to older games.'},pairs:[['Psychic','Dark'],['Poison','Steel'],['Fighting','Dark'],['Fire','Steel'],['Ghost','Steel'],['Dark','Steel'],['Dragon','Fairy'],['Steel','Fairy']]},
  {id:'dual',title:'Two types. One calculation.',tag:'LESSON 06',description:'Multiply the matchups to unlock 4× and ¼× damage.',types:['Fire','Flying','Rock'],text:'For two different defending types, multiply both matchups. Rock → Fire/Flying is 2× × 2× = 4×. Grass → Fire/Flying is ½× × ½× = ¼×. Water → Water/Ground is ½× × 2× = 1×. An immunity makes the whole result zero. These are chart multipliers; abilities, moves, weather, and Terastallization can add other rules.',pairs:[['Rock','Fire','Flying'],['Grass','Fire','Flying'],['Water','Water','Ground'],['Electric','Water','Ground'],['Ice','Ground','Flying'],['Fire','Grass','Water'],['Ground','Rock','Flying'],['Water','Fire','Ground']]}
 ];

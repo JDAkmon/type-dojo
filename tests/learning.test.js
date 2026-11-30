@@ -57,7 +57,7 @@ test('Exact wrong multipliers survive backups and focus/review add useful contra
     assert.equal(qs.length,new Set(qs.map(q=>q.key)).size);
   }
   assert.equal(recentMistakes(b,'6').length,1);
-  assert.match(mistakeExplanation({a:'Electric',ds:['Ground'],value:0},2,'6'),/blocks Electric/);
+  assert.match(mistakeExplanation({a:'Electric',ds:['Ground'],value:0},2,'6'),/Ground is immune to Electric attacks/);
   recordAnswer(b,'Electric>Ground',true,false,2000);assert.deepEqual(recentMistakes(b,'6'),[]);
   const bad=structuredClone(clean);bad.eras['6'].records['Electric>Ground'].wrongAnswers[2]=999;assert.throws(()=>validateState(bad));
 });

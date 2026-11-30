@@ -9,12 +9,23 @@ export const SESSION_KEY = 'type-dojo-session-v1';
 const modes = ['lesson','attack','defense','immunity','dual','review','challenge','focus','moves','daily'];
 
 export function makeSession(mode, era, questions, lesson = null, focusType = null, dailyDay = null) {
-  return {dailyDay, mode, era, questions, lesson, focusType, index:0, answers:[], hint:false, answered:false, finalized:false};
+  return {dailyDay, mode, era, questions, lesson, focusType, index:0, reviewIndex:null, answers:[], hint:false, answered:false, finalized:false};
 }
 
 export function makeDailySession(era, now = Date.now()) {
   const day = dayKey(now);
   return makeSession('daily', era, dailyQuestions(era, day), null, null, day);
+}
+
+// A lesson review never moves the cursor used to score answers.
+export function stepLessonReview(session, direction) {
+  if (session?.mode !== 'lesson' || ![-1, 1].includes(direction)) return false;
+  if (session.reviewIndex === null && direction === 1) return false;
+
+  const index = (session.reviewIndex ?? session.index) + direction;
+  if (index < 0) return false;
+  session.reviewIndex = index < session.index ? index : null;
+  return true;
 }
 
 // Completion belongs to the final answer, not to the results-screen button.
@@ -63,6 +74,8 @@ export function restoreSession(value) {
   if (value.focusType && questions.some(q => q.a !== value.focusType)) throw new Error('Invalid focused session.');
   const {index, answered, hint, finalized} = value;
   if (!Number.isInteger(index) || index < 0 || index > questions.length || typeof answered !== 'boolean' || typeof hint !== 'boolean' || typeof finalized !== 'boolean' || !Array.isArray(value.answers) || value.answers.length !== index + Number(answered) || (index === questions.length && answered)) throw new Error('Invalid session position.');
+  const reviewIndex = value.reviewIndex ?? null;
+  if (reviewIndex !== null && (mode !== 'lesson' || !Number.isInteger(reviewIndex) || reviewIndex < 0 || reviewIndex >= index)) throw new Error('Invalid lesson review position.');
   const answers = value.answers.map((a,i) => {
     const q = questions[i];
     if (!a || typeof a.assisted !== 'boolean' || (['challenge','daily'].includes(mode) && a.assisted)) throw new Error('Invalid answer.');
@@ -75,5 +88,5 @@ export function restoreSession(value) {
     return {value:a.value, correct:a.value === q.value, assisted:a.assisted};
   });
   if (finalized !== (answers.length === questions.length)) throw new Error('Invalid completion state.');
-  return {...makeSession(mode,era,questions,lesson?.id || null,value.focusType || null,mode==='daily'?value.dailyDay:null), index, answered, hint, finalized, answers};
+  return {...makeSession(mode,era,questions,lesson?.id || null,value.focusType || null,mode==='daily'?value.dailyDay:null), index, reviewIndex, answered, hint, finalized, answers};
 }

@@ -1,3 +1,4 @@
+import './learning-back.test.js';
 import './journey.test.js';
 import './pokemon.test.js';
 import './moves.test.js';
@@ -61,7 +62,13 @@ test('Dual types multiply, cancel, stack, and preserve immunity',()=>{
 test('Every legal matchup has a memory explanation',()=>{
  for(const e of ['1','2','6'])for(const {a,ds} of pairsFor(e)) assert.ok(mnemonic(a,ds[0],e).length>10,`${e}: ${a} → ${ds[0]}`);
  assert.match(mnemonic('Ghost','Psychic','1'),/0×/);
+ assert.match(mnemonic('Ghost','Psychic','2'),/Ghost hits Psychic for 2×/);
+ assert.match(mnemonic('Poison','Bug','1'),/Poison hits Bug for 2×/);
+ assert.match(mnemonic('Poison','Bug','6'),/^Poison attacks Bug for 1×/);
+ assert.match(mnemonic('Bug','Poison','2'),/Poison takes half damage from Bug/);
  assert.match(mnemonic('Dark','Steel','2'),/Generations II–V/);
+ assert.match(mnemonic('Dark','Steel','6'),/Steel stops resisting Dark attacks in Generation VI/);
+ assert.match(mnemonic('Poison','Fighting','6'),/^Poison attacks Fighting for 1×.*Fighting attacks Poison for ½×/);
 });
 test('Mastery requires three consecutive unaided correct answers with delayed recall',()=>{
  const b=freshState().eras['6'];let r;

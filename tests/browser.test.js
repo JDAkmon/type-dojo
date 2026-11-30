@@ -1,5 +1,7 @@
+import {runLearningBackBrowserTests} from './learning-back-browser.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import {runNavigationBrowserChecks} from './navigation-browser.js';
 import path from 'node:path';
 import {readFile, mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -49,6 +51,43 @@ async function correctAnswer(page,era='6'){
 }
 try{
   browser=await chromium.launch(launchOptions);
+  await runLearningBackBrowserTests(run,base);
+  await runNavigationBrowserChecks(run,base);
+  await run('Chart labels stay in view while scrolling, and closing a hint returns focus to its cell',async page=>{
+    await page.setViewportSize({width:320,height:560});
+    await page.goto(base+'#chart');
+    const frame = page.getByRole('region',{name:'Scrollable type matchup chart'});
+    const cell = frame.getByRole('button',{name:/^Fairy attacks Fairy:/});
+    await cell.click();
+    await page.getByRole('dialog').getByRole('button',{name:'Close dialog'}).click();
+    assert.equal(await cell.evaluate(el=>el === document.activeElement),true);
+    const size = await cell.boundingBox();
+    assert.ok(size.width >= 50 && size.height >= 44);
+    const labels = await frame.evaluate(el=>{
+      const box = el.getBoundingClientRect();
+      const row = el.querySelector('tbody tr:last-child th').getBoundingClientRect();
+      const col = el.querySelector('thead th:last-child').getBoundingClientRect();
+      return {scrolled:el.scrollLeft>0 && el.scrollTop>0, rowVisible:row.left>=box.left && row.right<=box.right,
+        colVisible:col.top>=box.top && col.bottom<=box.bottom, fits:document.documentElement.scrollWidth<=innerWidth};
+    });
+    assert.deepEqual(labels,{scrolled:true,rowVisible:true,colVisible:true,fits:true});
+  });
+  await run('All 18 type emoji images load in the type library',async page=>{
+    await page.goto(base+'#library');
+    const types = await page.locator('[data-type]').evaluateAll(buttons=>buttons.map(b=>b.dataset.type));
+    const seen = new Set();
+    for (const type of types) {
+      await page.locator(`[data-type="${type}"]`).click();
+      const files = await page.locator('#type-detail .type-text-emoji').evaluateAll(images=>Promise.all(images.map(async image=>{
+        await image.decode();
+        if (!image.naturalWidth || image.alt !== '') throw new Error('Missing decorative type emoji');
+        return new URL(image.src).pathname.split('/').pop();
+      })));
+      files.forEach(file=>seen.add(file));
+    }
+    assert.equal(types.length,18);
+    assert.deepEqual([...seen].sort(),types.map(type=>type.toLowerCase()+'.svg').sort());
+  });
   await run('Learning guides and app introduction are readable without JavaScript',async(page,context)=>{
     const pages=['','guides/index.html','guides/type-effectiveness.html','guides/type-immunities.html','guides/dual-types.html','guides/generation-differences.html'];
     for(const route of pages){
@@ -126,6 +165,7 @@ try{
     await saveButton.focus();
     await page.keyboard.press('Enter');
     const saveMenu = page.getByRole('dialog',{name:'Save progress'});
+    assert.deepEqual(await saveMenu.locator('.modal-actions button').allTextContents(),['Import backup','Export backup']);
     const downloadPromise = page.waitForEvent('download');
     await saveMenu.getByRole('button',{name:'Export backup'}).click();
     const download = await downloadPromise;
