@@ -1,4 +1,5 @@
 import {STORAGE_KEY, freshState, validateState} from './progress.js';
+import {READING_KEY, SESSION_KEY} from './session.js';
 
 export const RECOVERY_KEY = 'type-dojo-recovery-v1';
 
@@ -26,6 +27,36 @@ export function saveProgress(storage, state) {
   // This also protects against a corrupt save arriving from another tab.
   loadProgress(storage);
   storage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+export function saveCheckpoint(progressStorage, tabStorage, {state, session, lessonId}) {
+  const activeKey = session ? SESSION_KEY : READING_KEY;
+  const otherKey = session ? READING_KEY : SESSION_KEY;
+  const previousActive = tabStorage.getItem(activeKey);
+  const previousOther = tabStorage.getItem(otherKey);
+  const bookmark = JSON.stringify(session ?? {era:state.era, lesson:lessonId});
+  let removedOther = false;
+  let changedActive = false;
+  try {
+    // A browser can deny all writes while still allowing removals. Keep the
+    // existing bookmark until the new one has actually been accepted.
+    tabStorage.setItem(activeKey, bookmark);
+    changedActive = previousActive !== bookmark;
+    if (previousOther !== null) {
+      tabStorage.removeItem(otherKey);
+      removedOther = true;
+    }
+    saveProgress(progressStorage, state);
+  } catch (error) {
+    // Restore both exact prior entries, releasing space before replacing the
+    // other entry. A quota error on the initial write hasn't touched either.
+    if (changedActive) {
+      if (previousActive === null) tabStorage.removeItem(activeKey);
+      else tabStorage.setItem(activeKey, previousActive);
+    }
+    if (removedOther) tabStorage.setItem(otherKey, previousOther);
+    throw error;
+  }
 }
 
 export function recoveryFiles(storage) {

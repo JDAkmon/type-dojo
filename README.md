@@ -14,6 +14,8 @@ Run `npm test` and `npm run build` to verify the release locally. For browser re
 
 Progress stays in each browser's local storage. Your localhost save and the hosted site's save are separate: use **Save → Export backup** on localhost, then **Save → Import backup** on the hosted site to carry your journey over. Confirm the restore to replace progress across all three game eras.
 
+To pick up Ground Zero on another device, open **Checkpoint** in the top banner and copy the eight-character code. On the other device, open **Checkpoint**, enter the code, preview the destination and choose **Resume training**. Each code captures one era’s completed chapters and your lesson position at the moment you copy it. In an unfinished lesson quiz it also carries your first answers and hint use, so you can review them and finish the same round. Completed chapters merge with those already on the receiving device. XP, mastery, review schedules, challenges and other practice modes stay local. Copy a fresh code when you stop on the second device.
+
 ## Run locally
 
 Install Node.js 20 or newer, then open a terminal in this repository:

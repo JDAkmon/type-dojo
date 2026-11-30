@@ -1,4 +1,5 @@
 import {runLearningBackBrowserTests} from './learning-back-browser.js';
+import {runCheckpointBrowserChecks} from './checkpoint-browser.js';
 import {runResultReviewChecks} from './result-review-browser.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -52,6 +53,7 @@ async function correctAnswer(page,era='6'){
 }
 try{
   browser=await chromium.launch(launchOptions);
+  await runCheckpointBrowserChecks(run,base);
   await runLearningBackBrowserTests(run,base);
   await runResultReviewChecks(run,base);
   await runNavigationBrowserChecks(run,base);

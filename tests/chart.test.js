@@ -1,4 +1,6 @@
 import './learning-back.test.js';
+import './checkpoint.test.js';
+import './course-checkpoint.test.js';
 import './journey.test.js';
 import './pokemon.test.js';
 import './moves.test.js';

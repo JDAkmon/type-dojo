@@ -6,6 +6,7 @@ import {BATTLE_SETS} from './battle-data.js';
 import {availablePokemon, pokemonTypes} from './pokemon.js';
 
 export const SESSION_KEY = 'type-dojo-session-v1';
+export const READING_KEY = 'type-dojo-reading-v1';
 const modes = ['lesson','attack','defense','immunity','dual','review','challenge','focus','moves','daily'];
 
 export function makeSession(mode, era, questions, lesson = null, focusType = null, dailyDay = null) {
