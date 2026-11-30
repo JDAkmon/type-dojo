@@ -62,12 +62,24 @@
 @media(prefers-reduced-motion:reduce){.answer-option{transition:none}.answer-option:hover:not(:disabled),.answer-option:focus-visible:not(:disabled){translate:none}}
 
 /* The matrix scrolls inside its own frame; both axes stay labeled. */
+.chart-page {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+.chart-page .page-heading,
+.chart-page .page-heading .eyebrow,
+.chart-legend {
+  justify-content: center;
+}
+.chart-page .page-heading { text-align: center; }
 .chart-wrap {
+  width: fit-content;
   max-width: 100%;
+  margin-inline: auto;
   max-height: min(76vh, 840px);
   scroll-padding: 76px 8px 8px 104px;
 }
-.type-chart { border-spacing: 3px; }
+.type-chart { width: max-content; min-width: 100%; border-spacing: 3px; }
 .type-chart caption { font-size: 13px; color: #516250; }
 .type-chart thead th { height: 74px; }
 .type-chart .corner {

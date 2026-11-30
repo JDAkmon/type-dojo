@@ -82,10 +82,44 @@ try{
     await page.getByRole('button',{name:'Give me a clue'}).click();
     assert.equal(await page.locator('.clue-answer[open]').count(),0);
   },{viewport:{width:320,height:450}});
+  await run('The matchup chart is centered in the desktop reading area for each era',async page=>{
+    await page.setViewportSize({width:1920,height:1000});
+    await page.goto(base+'#chart');
+    const frame=page.getByRole('region',{name:'Scrollable type matchup chart'});
+    const widths=[];
+    for (const era of ['1','2','6']) {
+      await page.locator('#era').selectOption(era);
+      const layout=await frame.evaluate(el=>{
+        const available=el.closest('.workspace').getBoundingClientRect();
+        const matrix=el.querySelector('table').getBoundingClientRect();
+        return {
+          width:matrix.width,
+          left:matrix.left-available.left,
+          right:available.right-matrix.right,
+          scrollbarAndBorders:el.offsetWidth-el.clientWidth,
+          fits:el.scrollWidth<=el.clientWidth+1
+        };
+      });
+      widths.push(layout.width);
+      assert.ok(layout.fits,'The full matrix should fit on a wide desktop');
+      assert.ok(layout.left>8 && layout.right>8,'The matrix should have space on both sides');
+      assert.ok(Math.abs(layout.left-layout.right)<=layout.scrollbarAndBorders+2,'The two sides should have equal space in era '+era);
+    }
+    assert.ok(widths[0]<widths[2],'The original 15-type chart should be narrower than the modern chart');
+  });
   await run('Chart labels stay in view while scrolling, and closing a hint returns focus to its cell',async page=>{
     await page.setViewportSize({width:320,height:560});
     await page.goto(base+'#chart');
     const frame = page.getByRole('region',{name:'Scrollable type matchup chart'});
+    const startsAtFirstColumn=await frame.evaluate(el=>{
+      const row=el.querySelector('tbody tr:first-child');
+      const label=row.querySelector('th').getBoundingClientRect();
+      const cell=row.querySelector('button').getBoundingClientRect();
+      const bounds=el.getBoundingClientRect();
+      return el.scrollLeft===0 && el.scrollWidth>el.clientWidth && label.left>=bounds.left
+        && cell.left>=label.right-1 && cell.right<=bounds.right;
+    });
+    assert.ok(startsAtFirstColumn,'The attacking label and first multiplier should be visible before scrolling');
     const cell = frame.getByRole('button',{name:/^Fairy attacks Fairy:/});
     await cell.click();
     await page.getByRole('dialog').getByRole('button',{name:'Close dialog'}).click();
