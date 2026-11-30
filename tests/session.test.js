@@ -21,6 +21,8 @@ test('A retry can resume only on a missed practice answer and preserves the orig
     assert.deepEqual(restored.answers,s.answers);
   }
   assert.throws(()=>restoreSession({...s,retry:{choice:9}}));
+  assert.deepEqual(restoreSession({...s,retry:{choice:null,explanationOpen:true}}).retry,{choice:null,explanationOpen:true});
+  assert.deepEqual(restoreSession({...s,retry:{choice:wrong,explanationOpen:true}}).retry,{choice:wrong});
   assert.throws(()=>restoreSession({...s,answers:[answer(questions[0])],retry:{choice:null}}));
   assert.equal(canRetry({...s,mode:'challenge'}),false);
   assert.equal(canRetry({...s,mode:'daily'}),false);

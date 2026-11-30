@@ -99,7 +99,8 @@ function toast(message){const el=document.querySelector('#toast');el.textContent
 function metric(label,value,sub,symbol){return `<div class="metric"><div class="metric-icon">${icon(symbol)}</div><div><span class="metric-label">${label}</span><div class="metric-number">${value}</div><span class="muted small">${sub}</span></div></div>`;}
 function artwork(){return `<div class="hero-world"><div class="route-scene" role="img" aria-label="A pixel-art Pokémon training meadow with Bulbasaur, Charmander, Squirtle, Snorlax, and your study buddy ${buddy().name}"><span class="route-sign">${icon('leaf')} ROUTE 01 <small>THE TRAINING MEADOW</small></span><span class="field-pokemon field-bulbasaur">${sprite(1,'','')}</span><span class="field-pokemon field-charmander">${sprite(4,'','')}</span><span class="field-pokemon field-squirtle">${sprite(7,'','')}</span><span class="field-pokemon field-snorlax">${sprite(143,'','')}</span><span class="field-pokemon field-buddy">${sprite(buddy(),'','')}<span class="buddy-nameplate">${buddy().name} is cheering you on!</span></span><span class="scene-spark spark-one">✦</span><span class="scene-spark spark-two">✦</span><span class="scene-caption">NEW TRAINER? THIS IS YOUR STARTING TOWN.</span></div></div>`;}
 
-function shell(content){const s=stats(bucket(),state.era);return `<aside class="sidebar"><a class="brand" href="#home" data-nav="home"><span class="brand-mark"><span></span></span><span>type<span class="brand-light">dojo</span><small>POKÉMON TRAINER HQ</small></span></a><div class="nav-label">YOUR TRAINING SPACE</div><nav aria-label="Main navigation">${[['home','home','Overview'],['learn','book','Ground Zero'],['practice','swords','Practice arena'],['library','grid','Type library'],['chart','target','Matchup chart'],['progress','chart','My progress']].map(([id,i,label])=>`<a href="#${id}" data-nav="${id}" class="nav-item ${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${icon(i)}<span>${label}</span>${id==='practice'&&s.due?`<span class="nav-count">${s.due}</span>`:''}</a>`).join('')}</nav><div class="sidebar-bottom"><div class="trainer-card"><span class="avatar buddy-avatar">${sprite(buddy(),'','')}</span><div><b>${s.xp>=1500?'Type ace':s.xp>=500?'Rising trainer':'Fresh trainer'}</b><small>${s.xp} XP · ${ERAS[state.era].short}</small></div>${icon('spark')}</div><div class="buddy-dialogue"><b>${buddy().name} used Encouragement!</b><p>One matchup at a time.<br>You’ve got this, trainer.</p></div><span class="local-dot">Progress saved on this device</span></div></aside><div class="workspace"><header class="topbar"><span class="breadcrumb">Your dojo <span>/</span> ${({home:'Overview',learn:'Ground Zero',practice:'Practice arena',library:'Type library',chart:'Matchup chart',progress:'My progress'})[view]}</span><div class="topbar-right"><label class="era-label" for="era">GAME RULES</label><select id="era" aria-label="Game generation">${Object.entries(ERAS).map(([id,e])=>`<option value="${id}" ${state.era===id?'selected':''}>${e.name}</option>`).join('')}</select>${soundControl()}<button class="motion-control" data-action="motion" aria-label="${animationEnabled()?'Pause sprite animation':'Play sprite animation'}" title="${motionPreference.matches?'Animations follow your reduced-motion setting':animationEnabled()?'Pause sprite animation':'Play sprite animation'}" ${motionPreference.matches?'disabled':''}>${icon(animationEnabled()?'sun':'moon')}</button><button id="save-menu" class="save-menu-button" type="button" data-action="save-menu" aria-haspopup="dialog">Save</button><span class="mini-avatar buddy-avatar">${sprite(buddy(),'','')}</span></div></header><main id="main" tabindex="-1">${recoveryNotice()}${!storageOK?'<div class="notice">Progress storage is unavailable or an old save could not be read. You can use Export backup in My progress to keep this session.</div>':''}${content}<footer><span>An unofficial Pokémon learning adventure. Sprites via PokéAPI. <a href="./guides/index.html">Learning guides</a> · <a href="./about.html" target="_blank" rel="noopener">About &amp; contact</a> · <a href="./privacy.html" target="_blank" rel="noopener">Privacy</a></span><span>${ERAS[state.era].short} · Main-series type rules <button class="text-button" data-action="sources">Sources & scope ${icon('info')}</button></span></footer></main></div>`;}
+function trainerPanel(s) { return `<div class="sidebar-bottom"><div class="trainer-card"><span class="avatar buddy-avatar">${sprite(buddy(),'','')}</span><div><b>${s.xp>=1500?'Type ace':s.xp>=500?'Rising trainer':'Fresh trainer'}</b><small>${s.xp} XP · ${ERAS[state.era].short}</small></div>${icon('spark')}</div><div class="buddy-dialogue"><b>${buddy().name} used Encouragement!</b><p>One matchup at a time.<br>You’ve got this, trainer.</p></div><span class="local-dot">Progress saved on this device</span></div>`; }
+function shell(content){const s=stats(bucket(),state.era);return `<aside class="sidebar"><a class="brand" href="#home" data-nav="home"><span class="brand-mark"><span></span></span><span>type<span class="brand-light">dojo</span><small>POKÉMON TRAINER HQ</small></span></a><div class="nav-label">YOUR TRAINING SPACE</div><nav aria-label="Main navigation">${[['home','home','Overview'],['learn','book','Ground Zero'],['practice','swords','Practice arena'],['library','grid','Type library'],['chart','target','Matchup chart'],['progress','chart','My progress']].map(([id,i,label])=>`<a href="#${id}" data-nav="${id}" class="nav-item ${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${icon(i)}<span>${label}</span>${id==='practice'&&s.due?`<span class="nav-count">${s.due}</span>`:''}</a>`).join('')}</nav>${trainerPanel(s)}</aside><div class="workspace"><header class="topbar"><span class="breadcrumb">Your dojo <span>/</span> ${({home:'Overview',learn:'Ground Zero',practice:'Practice arena',library:'Type library',chart:'Matchup chart',progress:'My progress'})[view]}</span><div class="topbar-right"><label class="era-label" for="era">GAME RULES</label><select id="era" aria-label="Game generation">${Object.entries(ERAS).map(([id,e])=>`<option value="${id}" ${state.era===id?'selected':''}>${e.name}</option>`).join('')}</select>${soundControl()}<button class="motion-control" data-action="motion" aria-label="${animationEnabled()?'Pause sprite animation':'Play sprite animation'}" title="${motionPreference.matches?'Animations follow your reduced-motion setting':animationEnabled()?'Pause sprite animation':'Play sprite animation'}" ${motionPreference.matches?'disabled':''}>${icon(animationEnabled()?'sun':'moon')}</button><button id="save-menu" class="save-menu-button" type="button" data-action="save-menu" aria-haspopup="dialog">Save</button><span class="mini-avatar buddy-avatar">${sprite(buddy(),'','')}</span></div></header><main id="main" tabindex="-1">${recoveryNotice()}${!storageOK?'<div class="notice">Progress storage is unavailable or an old save could not be read. You can use Export backup in My progress to keep this session.</div>':''}${content}<footer><span>An unofficial Pokémon learning adventure. Sprites via PokéAPI. <a href="./guides/index.html">Learning guides</a> · <a href="./about.html" target="_blank" rel="noopener">About &amp; contact</a> · <a href="./privacy.html" target="_blank" rel="noopener">Privacy</a></span><span>${ERAS[state.era].short} · Main-series type rules <button class="text-button" data-action="sources">Sources & scope ${icon('info')}</button></span></footer></main></div>`;}
 function heading(kicker,title,description,extra=''){return `<div class="page-heading"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${typeText(description)}</p></div>${extra}</div>`;}
 function modeCard(id,symbol,title,description,tag=''){const partner=({attack:25,defense:143,immunity:94,dual:149,review:63,challenge:448})[id];return `<button class="mode-card" data-mode="${id}"><span class="mode-pokemon ${id}">${sprite(partner,'','')}</span><span class="mode-copy"><b>${title}</b><span>${description}</span></span>${tag?`<span class="pill">${tag}</span>`:icon('arrow')}</button>`;}
 function home(){const s=stats(bucket(),state.era),course=courseStatus(bucket(),state.era),available=course.available,next=course.next,percent=Math.round(s.mastered/s.total*100);return `${heading('SMALL STEPS. SUPER EFFECTIVE RESULTS.',s.attempted?'Welcome back, trainer.':'Your adventure starts here.','Learn the matchups. Find your rhythm. Become the trainer you want to be.',`<span class="soft-pill">${icon('sun')} Your pace. Your journey.</span>`)}<section class="hero pokemon-hero"><div class="hero-copy"><span class="pill hero-tag">${icon('spark')} FROM ZERO TO TYPE HERO</span><h2>Your Pokémon journey.<br>Your <em>type advantage.</em></h2><p>Meet your study buddy, step into the tall grass, and learn the matchups that turn a new trainer into a Pokémon pro.</p><button class="primary" data-action="continue">${course.graduated?'Meet your Type Hero challenge':course.completed.length?'Continue your journey':'Start from Ground Zero'}${icon('arrow')}</button><span class="hero-note">${icon('clock')} Small lessons. Real Pokémon. Big “aha” moments.</span>${buddyPicker()}${evolutionCard()}<div class="journey-controls"><button class="text-button" data-action="restart-journey">${icon('restart')} Restart journey</button>${resetBackup?'<button class="text-button" data-action="undo-reset">Undo last reset</button>':''}<span>${ERAS[state.era].short} · Saved on this device</span></div></div>${artwork()}</section><section class="reading-callout"><h2>Learning guides</h2><p>Build a practice routine, make a memory hook, or look up a game rule.</p>${learningGuideLinks(true)}</section>${dailyCard()}<section class="metrics" aria-label="Training statistics">${metric('Matchups mastered',`${s.mastered}<span> / ${s.total}</span>`,'3 unaided answers + later recall','target')}${metric('Practice accuracy',s.attempted?`${s.accuracy}<span>%</span>`:'—',s.attempted?`${s.attempted} questions answered`:'Your first answer starts this','bolt')}${metric('Ready for review',s.due,'Missed or due for a refresh','clock')}${metric('Training days',bucket().days.length,'Every little session counts','leaf')}</section>${course.graduated?graduationCard():''}${studyGuide()}<div class="section-heading"><div><h2>Find your next aha moment</h2><p>A starting point for every kind of trainer.</p></div><button class="text-button" data-nav="practice">Explore the arena ${icon('arrow')}</button></div><div class="training-cards"><button class="training-card starter" data-nav="learn"><div class="card-top"><span class="mode-icon">${icon('leaf')}</span><span class="pill">BEGINNER FRIENDLY</span></div><div class="card-pokemon-scene starter-scene">${sprite(1,'','')}${sprite(4,'','')}${sprite(7,'','')}</div><h3>Ground Zero</h3><p>Never learned the types? Start with three familiar faces and build from there.</p><div class="card-bottom"><span>${course.completed.length} / ${available.length} lessons complete</span>${icon('arrow')}</div></button><button class="training-card" data-mode="attack"><div class="card-top"><span class="mode-icon pink">${icon('swords')}</span><span class="pill">BUILD YOUR INSTINCTS</span></div><div class="card-pokemon-scene battle-card-scene">${sprite(25,'','')}<span>VS</span>${sprite(130,'','')}</div><h3>Matchup practice</h3><p>Call the damage. Get a memory hook. Make the tricky matchups feel familiar.</p><div class="card-bottom"><span>10 questions · No time pressure</span>${icon('arrow')}</div></button><button class="training-card" data-mode="review"><div class="card-top"><span class="mode-icon gold">${icon('clock')}</span><span class="pill">MADE FOR YOU</span></div><div class="card-pokemon-scene review-scene">${sprite(63,'','')}<span class="memory-stars">✦ &nbsp; ✧</span></div><h3>Refresh & remember</h3><p>Turn “I always forget that one” into “I’ve got this.” Revisit what needs a little love.</p><div class="card-bottom"><span>${s.due?s.due+' matchups ready':'Your review queue starts as you practice'}</span>${icon('arrow')}</div></button></div><div class="home-bottom"><section class="memory-card"><span class="eyebrow">${icon('spark')} MAKE IT STICK</span><div class="memory-sprite-duel">${sprite(7,'','')}<span class="water-splash">${icon('drop')}${icon('arrow')}</span>${sprite(4,'','')}</div><div class="memory-inner"><div>${badge('Water')}${icon('arrow')}${badge('Fire')}</div><blockquote>${typeText('“Water puts out fire.”')}</blockquote><p>${typeText('That’s why a Water-type move is super effective against a Fire-type Pokémon. A simple picture beats a wall of numbers.')}</p></div><button class="text-button" data-nav="library">Explore memory hooks ${icon('arrow')}</button></section><section class="journey-card"><div class="section-heading"><h3>Your path to type hero</h3><span class="purple-text">${percent}% mastered</span></div><div class="progress-track"><span style="width:${percent}%"></span></div><div class="journey-step"><span class="step-number">1</span><div><b>Build your foundation</b><small>${course.graduated?'All Ground Zero chapters complete':'Next up: '+next.title}</small></div>${icon('chevron')}</div><div class="journey-step"><span class="step-number muted-step">2</span><div><b>Make it second nature</b><small>Practice every advantage, resistance & immunity</small></div></div><div class="journey-step"><span class="step-number muted-step">3</span><div><b>Think like a type hero</b><small>Master dual types & take the final challenge</small></div></div></section></div>`;}
@@ -184,7 +185,15 @@ function questionHint(question, era) {
 // Native disclosure toggles do not bubble. Only the current question owns this bookmark.
 document.addEventListener('toggle', event => {
   const details = event.target;
-  if (!details.matches?.('.clue-answer') || !details.isConnected || !session?.hint || session.answered) return;
+  if (!details.isConnected) return;
+  if (details.matches?.('.retry-explanation') && session?.retry?.choice === null) {
+    if (details.open === Boolean(session.retry.explanationOpen)) return;
+    if (details.open) session.retry.explanationOpen = true;
+    else delete session.retry.explanationOpen;
+    persistSession();
+    return;
+  }
+  if (!details.matches?.('.clue-answer') || !session?.hint || session.answered) return;
   if (details.open === Boolean(session.revealed)) return;
   if (details.open) session.revealed = true;
   else delete session.revealed;
@@ -192,7 +201,7 @@ document.addEventListener('toggle', event => {
 }, true);
 
 function previousQuestionButton() {
-  return '<button class="secondary" data-action="previous-question" aria-label="Previous question">Previous</button>';
+  return '<button class="secondary" data-action="previous-question">Previous question</button>';
 }
 
 function lessonReviewView() {
@@ -203,7 +212,7 @@ function lessonReviewView() {
   let nextLabel = 'Next reviewed question';
   if (isLastReviewed) nextLabel = session.index === session.questions.length ? 'Back to results' : 'Back to current question';
   const explanation = answer.correct
-    ? question.ds.map(type => typeText(mnemonic(question.a, type, session.era))).join(' ')
+    ? `You chose ${multiplier(answer.value)}. ${question.ds.map(type => typeText(mnemonic(question.a, type, session.era))).join(' ')}`
     : typeText(mistakeExplanation(question, answer.value, session.era));
 
   return `<div class="session-header"><button class="text-button" data-action="exit">${icon('close')} Leave session</button><span class="pill">GROUND ZERO · ${ERAS[session.era].short}</span><b>${index + 1} / ${session.questions.length}</b></div>
@@ -211,8 +220,7 @@ function lessonReviewView() {
       <h1>Review question ${index + 1}</h1>
       <p>A ${typeText(question.a)}-type attack hits a ${typeText(question.ds.join(' / '))}-type target.</p>
       <div class="feedback ${answer.correct?'good':'bad'}">
-        <b>Your answer: ${multiplier(answer.value)}${answer.assisted?' · Hint used':''}</b>
-        <p>Correct multiplier: ${multiplier(question.value)} · ${LABELS[question.value]}</p>
+        <b>${answer.correct?'Correct on the first answer':'Missed on the first answer'}${answer.assisted?' · Hint used':''}</b>
         <p>${explanation}</p>
       </div>
       <div class="result-actions">
@@ -260,9 +268,10 @@ function revealQuizContent(area, fallback = area) {
 }
 
 function renderQuizStep() {
-  if (session.retry && session.retry.choice === null) {
-    render('.retry-panel h1');
-    revealQuizContent(document.querySelector('.retry-panel h1'));
+  if (session.retry?.choice === null) {
+    const selector = '.retry-choices button';
+    render(selector);
+    revealQuizContent(document.querySelector('.retry-choices'),document.querySelector(selector));
     return;
   }
   if (session.answered) {
@@ -280,74 +289,203 @@ function renderQuizResponse(selector) {
   revealQuizContent(target?.closest('.quiz-response') ?? target,target);
 }
 
+// Keep the live battle and the learner's scroll context when only the answer changes.
+function updateQuestionTurn(selector, scored = false) {
+  if (scored && !storageOK) { renderQuizResponse(selector); return; }
+  const q = session.questions[session.index];
+  persistSession();
+  document.querySelector('.question-turn').innerHTML = questionTurn(q);
+  const caption = document.querySelector('.move-caption');
+  if (caption) caption.innerHTML = moveCaption(q);
+  if (scored) {
+    if (session.answers[session.index].correct) {
+      const scene = document.querySelector('.battle-scene');
+      scene.classList.add('battle-success');
+      if (session.mode !== 'moves') scene.insertAdjacentHTML('beforeend',correctStamp);
+    }
+    const s = stats(bucket(),state.era);
+    document.querySelector('.sidebar-bottom').outerHTML = trainerPanel(s);
+    document.querySelector('.mini-avatar').innerHTML = sprite(buddy(),'','');
+    const practiceLink = document.querySelector('.nav-item[data-nav="practice"]');
+    practiceLink.querySelector('.nav-count')?.remove();
+    if (s.due) practiceLink.insertAdjacentHTML('beforeend',`<span class="nav-count">${s.due}</span>`);
+  }
+  const target = document.querySelector(selector);
+  if (!target.matches('button')) target.tabIndex = -1;
+  target.focus({preventScroll:true});
+  revealQuizContent(target.closest('.quiz-response, .retry-choices') ?? target,target);
+}
+
 function quizActions(previous, nextLabel, tryAgain = false) {
-  const retry = tryAgain ? '<button class="secondary" data-action="retry">Try again</button>' : '';
-  return `<div class="quiz-actions">${previous}${retry}${nextLabel ? `<button class="primary" data-action="next">${nextLabel} ${icon('arrow')}</button>` : ''}</div>`;
+  const retry = tryAgain ? '<button class="secondary" data-action="retry">Retry this question</button>' : '';
+  const description = session.answered && session.retry?.choice !== null ? ' aria-describedby="answer-verdict"' : '';
+  return `<div class="quiz-actions">${previous}${retry}${nextLabel ? `<button class="primary" data-action="next"${description}>${nextLabel} ${icon('arrow')}</button>` : ''}</div>`;
 }
 
-function sessionView(){const x=session,finished=x.index>=x.questions.length;if(finished){const correct=x.answers.filter(a=>a.correct).length,unaided=x.answers.filter(a=>a.correct&&!a.assisted).length,passed=x.mode==='challenge'?unaided>=CHALLENGE_PASS:unaided/x.questions.length>=.75,l=x.lesson&&LESSONS.find(l=>l.id===x.lesson);return `${heading('ONE STEP STRONGER','Nice work, trainer.','Every answer is another connection made. Keep the useful ones close.')}<section class="result-panel"><div class="result-pokemon">${sprite(passed?149:buddy(),'','')}<span>${icon(passed?'trophy':'heart')}</span></div><h2>${x.mode==='challenge'?(passed?'Type Hero badge earned!':'Your next badge is within reach.'):(passed?'Your instincts are growing.':'Progress starts with showing up.')}</h2><p><b>${correct} / ${x.questions.length}</b> ${x.mode==='moves'?'best move choices':'correct · '+unaided+' without hints'}</p>${x.mode==='challenge'?challengeResult(passed):x.mode==='daily'?dailyResult(x.dailyDay):''}${l?`<div class="notice">${passed?'Lesson complete!':'This lesson needs 75% correct without hints. You can review the lesson and try again.'}</div>`:''}<div class="result-actions">${l?previousQuestionButton():''}<button class="primary" data-action="again">Practice again ${icon('arrow')}</button><button class="secondary" data-nav="progress">See my progress</button>${l?(courseStatus(bucket(),state.era).graduated?'<button class="secondary" data-action="graduation">Celebrate & take the challenge</button>':'<button class="secondary" data-action="next-lesson">Next lesson</button>'):''}<button class="secondary" data-mode="focus">Practice my tricky types</button></div><div class="answer-review">${x.questions.map((q,i)=>`<div class="review-row"><span class="answer-dot ${x.answers[i].correct?'good':'bad'}">${icon(x.answers[i].correct?'check':'close')}</span><span>${x.mode==='moves'?esc(q.moves[x.answers[i].moveIndex].move)+' · '+badge(q.moves[x.answers[i].moveIndex].type):badge(q.a)} ${icon('arrow')} ${q.ds.map(t=>badge(t)).join(' ')}</span><b>${multiplier(x.mode==='moves'?q.moves[x.answers[i].moveIndex].value:q.value)}</b><small>${x.mode==='moves'&&!x.answers[i].correct?'Best: '+q.moves.filter(m=>m.value===q.value).map(m=>m.move).join(' / ')+' ('+multiplier(q.value)+')':x.answers[i].assisted?'Hint used':x.answers[i].correct?'Got it':'Keep practicing'}</small></div>`).join('')}</div></section>`;}
-if(x.retry)return retryView();
-if(x.mode==='moves')return moveBattleView();
-const q=x.questions[x.index],move=moveExample(q.a,state.era),answer=x.answers[x.index];
-const previous = x.mode === 'lesson' && x.index > 0 ? previousQuestionButton() : '';
-return `<div class="session-header"><button class="text-button" data-action="exit">${icon('close')} Leave session</button><span class="pill">${x.lesson?'GROUND ZERO':x.mode==='daily'?'DAILY GYM · '+x.dailyDay+' UTC':x.mode==='challenge'?'TYPE HERO CHALLENGE':x.mode==='focus'?'YOUR STUDY PLAN':x.mode==='immunity'?'IMMUNITY DETECTIVE':x.mode.toUpperCase()+' PRACTICE'} · ${ERAS[state.era].short}</span><b>${x.index+1} <span class="muted">/ ${x.questions.length}</span></b></div><div class="progress-track session-track"><span style="width:${x.index/x.questions.length*100}%"></span></div><section class="battle-panel"><div class="eyebrow">${x.mode==='defense'?'SPOT THE INCOMING DAMAGE':x.mode==='immunity'?'IMMUNE OR JUST A LOOKALIKE?':'CALL THE MATCHUP'}</div><h1>${x.mode==='defense'?'How much damage does your Pokémon take?':'How effective is this attack?'}</h1><p>${move?`<strong>${esc(move.pokemonName)} used ${esc(move.move)}!</strong> `:''}A ${typeText(q.a)}-type ${move?'attack':'chart example'} hits a ${typeText(q.ds.join(' / '))}-type ${x.mode==='defense'?'Pokémon on your team':'target'}.</p><div class="battle-scene ${x.answered?(answer.correct?'battle-success':'battle-miss'):''}"><span class="battle-scene-label">TYPE DOJO · TRAINING BATTLE</span><div class="battle-types"><div><span class="small eyebrow">ATTACKING POKÉMON</span>${battleActor([q.a],true)}<b class="battle-move-name">${move?esc(move.move):'Dragon chart practice'}</b>${badge(q.a,true)}</div><span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span><div><span class="small eyebrow">${x.mode==='defense'?'YOUR POKÉMON':'DEFENDING TARGET'}</span>${battleActor(q.ds)}<span class="battle-move-name battle-target-label">Defending types</span><div>${q.ds.map(t=>badge(t,true)).join(' ')}</div></div></div>${x.answered?`<span class="battle-result-stamp">${answer.correct?'Nice call!':'New matchup unlocked'}</span>`:''}</div>${moveInfo(move)}${mistakeReminder(q)}${multiplierOptions(q,answer)}<div class="quiz-response">${x.answered?`${matchupFeedback(q,answer.value,answer.assisted)}${quizActions(previous,x.index+1===x.questions.length?'See your results':'Next matchup',canRetry(x))}`:x.hint?`${questionHint(q,state.era)}${previous?quizActions(previous):''}`:`${previous?quizActions(previous):''}${!['challenge','daily'].includes(x.mode)?'<button class="text-button hint-button" data-action="hint">'+icon('spark')+' Give me a clue</button>':''}<p class="small muted key-help">Use the number keys to answer. Enter advances after feedback.</p>`}</div></section>`;}
+function resultReviewRow(question, answer, moves) {
+  const selected = moves ? question.moves[answer.moveIndex] : null;
+  const attack = selected ? `${esc(selected.move)} ${badge(selected.type)}` : badge(question.a);
+  let correction = '';
+  if (!answer.correct) {
+    const best = moves ? question.moves.filter(move => move.value === question.value).map(move => esc(move.move)).join(' or ') : '';
+    correction = `<span>${moves ? 'Best choice' : 'Correct answer'} · <b>${best ? best+' · ' : ''}${multiplier(question.value)}</b></span>`;
+  }
+  return `<div class="review-row"><span class="answer-dot ${answer.correct?'good':'bad'}">${icon(answer.correct?'check':'close')}</span>
+    <span class="review-matchup">${attack} ${icon('arrow')} ${question.ds.map(type => badge(type)).join(' ')}</span>
+    <div class="review-values"><span>${answer.correct?'Correct':'First answer'} · <b>${multiplier(answer.value)}</b>${answer.assisted?' · Hint used':''}</span>${correction}</div>
+  </div>`;
+}
 
-function multiplierOptions(q, answer) {
+function nextCourseLesson(lessonId, course) {
+  return course.available[course.available.findIndex(item => item.id === lessonId) + 1];
+}
+
+function lessonResultActions(lesson, passed) {
+  const course = courseStatus(bucket(), state.era);
+  const next = nextCourseLesson(lesson.id, course);
+  const nextClass = passed ? 'primary' : 'secondary';
+  let onward = '';
+  if (course.graduated) onward = `<button class="${nextClass}" data-action="graduation">View graduation</button>`;
+  else if (next) onward = `<button class="${nextClass}" data-action="next-lesson">Next lesson · ${esc(next.title)}</button>`;
+  else if (course.next.id !== lesson.id) onward = `<button class="${nextClass}" data-lesson="${course.next.id}">Return to ${esc(course.next.title)}</button>`;
+  const read = `<button class="${passed?'secondary':'primary'}" data-lesson="${lesson.id}">Reread this lesson</button>`;
+  const retake = '<button class="secondary" data-action="again">Retake lesson quiz</button>';
+  return passed ? onward+retake : read+retake+onward;
+}
+
+function resultView(round) {
+  const total = round.questions.length;
+  const correct = round.answers.filter(answer => answer.correct).length;
+  const unaided = round.answers.filter(answer => answer.correct && !answer.assisted).length;
+  const lesson = round.lesson && LESSONS.find(item => item.id === round.lesson);
+  const challenge = round.mode === 'challenge';
+  const moves = round.mode === 'moves';
+  const required = challenge ? CHALLENGE_PASS : Math.ceil(total * .75);
+  const passed = unaided >= required;
+  let title = lesson ? esc(lesson.title)+(passed?' · Lesson complete':' · Quiz results') : 'Round complete';
+  if (challenge) title = passed ? 'Type Hero badge earned!' : 'Type Hero challenge results';
+  let notice = '';
+  if (lesson && !passed) {
+    const message = bucket().lessons.includes(lesson.id)
+      ? 'Your completion from an earlier round is saved.'
+      : `You need ${required} of ${total} correct without hints in one round to complete this lesson.`;
+    notice = `<div class="notice">${message}</div>`;
+  }
+  const actions = lesson ? lessonResultActions(lesson, passed) : `<button class="primary" data-action="again">Practice again ${icon('arrow')}</button>`;
+  return `${heading(ERAS[round.era].short,lesson?'Ground Zero quiz results':'Practice results','Your score uses your first answer to each question.')}
+    <section class="result-panel"><div class="result-pokemon">${sprite(passed?149:buddy(),'','')}<span>${icon(passed?'trophy':'heart')}</span></div>
+      <h2>${title}</h2>
+      <p><b>${correct} / ${total}</b> ${moves?'best move choices':'correct · '+unaided+' without hints'}</p>
+      ${notice}${challenge?challengeResult(passed):round.mode==='daily'?dailyResult(round.dailyDay):''}
+      <div class="result-actions">${actions}${lesson?previousQuestionButton():''}<button class="secondary" data-nav="progress">See my progress</button><button class="secondary" data-mode="focus">Practice my tricky types</button></div>
+      <div class="answer-review">${round.questions.map((q,i) => resultReviewRow(q, round.answers[i], moves)).join('')}</div>
+    </section>`;
+}
+
+function sessionView(){const x=session;
+if (x.index >= x.questions.length) return resultView(x);
+if (x.mode === 'moves') return moveBattleView();
+const q = x.questions[x.index], move = moveExample(q.a, state.era);
+const defending = x.mode === 'defense';
+const label = x.lesson ? 'GROUND ZERO' : x.mode === 'daily' ? 'DAILY GYM · '+x.dailyDay+' UTC' : x.mode === 'challenge' ? 'TYPE HERO CHALLENGE' : x.mode === 'focus' ? 'YOUR STUDY PLAN' : x.mode === 'immunity' ? 'IMMUNITY DETECTIVE' : x.mode.toUpperCase()+' PRACTICE';
+return `${questionHeader(label)}<section class="battle-panel">
+  <div class="eyebrow">${defending?'SPOT THE INCOMING DAMAGE':x.mode==='immunity'?'IMMUNE OR JUST A LOOKALIKE?':'CALL THE MATCHUP'}</div>
+  <h1>${defending?'How much damage does your Pokémon take?':'How effective is this attack?'}</h1>
+  <p>${move?`<strong>${esc(move.pokemonName)} used ${esc(move.move)}!</strong> `:''}A ${typeText(q.a)}-type ${move?'attack':'chart example'} hits a ${typeText(q.ds.join(' / '))}-type ${defending?'Pokémon on your team':'target'}.</p>
+  <div class="battle-scene${x.answers[x.index]?.correct?' battle-success':''}"><span class="battle-scene-label">TYPE DOJO · TRAINING BATTLE</span>
+    <div class="battle-types"><div><span class="small eyebrow">ATTACKING POKÉMON</span>${battleActor([q.a],true)}<b class="battle-move-name">${move?esc(move.move):'Dragon chart practice'}</b>${badge(q.a,true)}</div>
+      <span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span>
+      <div><span class="small eyebrow">${defending?'YOUR POKÉMON':'DEFENDING TARGET'}</span>${battleActor(q.ds)}<span class="battle-move-name battle-target-label">Defending types</span><div>${q.ds.map(t=>badge(t,true)).join(' ')}</div></div>
+    </div>${x.answers[x.index]?.correct?correctStamp:''}
+  </div>${moveInfo(move)}<div class="question-turn">${questionTurn(q)}</div></section>`;
+}
+
+const correctStamp = '<span class="battle-result-stamp">Nice call!</span>';
+
+function questionHeader(label) {
+  return `<div class="session-header"><button class="text-button" data-action="exit">${icon('close')} Leave session</button><span class="pill">${label} · ${ERAS[state.era].short}</span><b>${session.index+1} <span class="muted">/ ${session.questions.length}</span></b></div>
+    <div class="progress-track session-track"><span style="width:${session.index/session.questions.length*100}%"></span></div>`;
+}
+
+function multiplierOptions(q, scoredAnswer = null) {
   const options = q.ds.length === 2 ? [0,.25,.5,1,2,4] : [0,.5,1,2];
-  return `<div class="answer-options ${options.length === 6 ? 'six' : ''}">${options.map((n,i)=>{
-    const mark = !answer ? '' : n === q.value ? 'correct' : n === answer.value ? 'incorrect' : '';
-    return `<button data-answer="${n}" data-effect="${n}" class="answer-option ${mark}" ${answer ? 'disabled' : ''}><span class="key">${i+1}</span><b>${multiplier(n)}</b><span>${LABELS[n]}</span></button>`;
-  }).join('')}</div>`;
+  return `<div class="answer-options ${options.length === 6 ? 'six' : ''}">${options.map((n,i)=>
+    `<button data-answer="${n}" data-effect="${n}" class="answer-option${scoredAnswer && n===q.value?' correct':''}"${scoredAnswer?' disabled':''}${session.retry?' aria-describedby="retry-instructions"':''}><span class="key">${i+1}</span><b>${multiplier(n)}</b><span>${LABELS[n]}</span></button>`
+  ).join('')}</div>`;
 }
 
-function moveOptions(q, answer) {
-  return `<div class="move-options">${q.moves.map((m,i)=>{
-    const mark = !answer ? '' : m.value === q.value ? 'correct' : i === answer.moveIndex ? 'incorrect' : '';
-    return `<button class="move-option ${mark}" style="--move-type:${COLORS[m.type]}" data-move="${i}" ${answer ? 'disabled' : ''}><span class="key">${i+1}</span><b>${esc(m.move)}</b>${badge(m.type)}<span class="move-outcome">${answer ? multiplier(m.value)+' · '+LABELS[m.value] : 'Choose this move'}</span></button>`;
-  }).join('')}</div>`;
+function moveOptions(q, scoredAnswer = null) {
+  return `<div class="move-options">${q.moves.map((m,i)=>
+    `<button class="move-option${scoredAnswer && m.value===q.value?' correct':''}" style="--move-type:${COLORS[m.type]}" data-move="${i}"${scoredAnswer?' disabled':''}${session.retry?' aria-describedby="retry-instructions"':''}><span class="key">${i+1}</span><b>${esc(m.move)}</b>${badge(m.type)}<span class="move-outcome">${scoredAnswer?multiplier(m.value)+' · '+LABELS[m.value]:'Choose this move'}</span></button>`
+  ).join('')}</div>`;
 }
 
-function memoryFeedback(q, attack, correct) {
+function memoryFeedback(q, attack, correct = false) {
   const memories = q.ds.map(d => typeText(mnemonic(attack,d,state.era))).join(' ');
-  const factors = q.ds.length === 2 ? `<div class="calculation">${q.ds.map(d=>`${typeText(attack)} → ${typeText(d)}: ${multiplier(effectiveness(attack,d,state.era))}`).join(' &nbsp; × &nbsp; ')} = <b>${multiplier(q.value)}</b></div>` : '';
+  const factors = q.ds.length === 2 ? `<div class="calculation">${q.ds.map(d=>`${typeText(attack)} → ${typeText(d)}: ${multiplier(effectiveness(attack,d,state.era))}`).join(' &nbsp; × &nbsp; ')} = <b>${multiplier(dualEffectiveness(attack,q.ds,state.era))}</b></div>` : '';
   return `<p>${correct ? '' : '<strong>Memory hook</strong> · '}${memories}</p>${factors}`;
 }
 
-function matchupFeedback(q, value, assisted, retry = false) {
-  const correct = value === q.value;
-  const lead = correct ? (retry ? 'You recalled it!' : 'You’ve got it!') : `You chose ${multiplier(value)}. The answer is`;
-  return `<div class="feedback ${correct ? 'good' : 'bad'}" role="status"><b>${lead} ${multiplier(q.value)} · ${LABELS[q.value]}</b>${memoryFeedback(q,q.a,correct)}${assisted ? '<small>Hint used · This answer counts as assisted practice.</small>' : ''}</div>`;
-}
-
-function moveFeedback(q, index, retry = false) {
-  const selected = q.moves[index];
-  const correct = selected.value === q.value;
-  const best = correct ? selected : q.moves.find(m=>m.value===q.value);
-  const lead = correct ? (retry ? 'You recalled it!' : 'Great choice!') : `${esc(selected.move)} gives ${multiplier(selected.value)}. Try`;
-  return `<div class="feedback ${correct ? 'good' : 'bad'}" role="status"><b>${lead} ${esc(best.move)} · ${multiplier(q.value)}</b>${memoryFeedback(q,best.type,correct)}<small>Any move tied for the highest multiplier counts as correct.</small></div>`;
-}
-
-function retryView() {
-  const q = session.questions[session.index];
-  const choice = session.retry.choice;
-  const asking = choice === null;
+function questionFeedback(q, choice, retry) {
   const moves = session.mode === 'moves';
-  const correct = !asking && (moves ? q.moves[choice].value : choice) === q.value;
-  const previous = session.mode === 'lesson' && session.index > 0 ? previousQuestionButton() : '';
-  const next = session.index + 1 === session.questions.length ? 'See your results' : moves ? 'Next battle' : 'Next matchup';
-  const prompt = moves ? `Which move gives ${esc(byId(q.pokemonId).name)} the best type advantage against ${typeText(q.ds.join(' / '))}?`
-    : `A ${typeText(q.a)}-type attack hits a ${typeText(q.ds.join(' / '))}-type target. What’s the multiplier?`;
-  return `<section class="battle-panel retry-panel"><h1>Try it from memory</h1><p>${prompt}</p>
-    <p class="small muted">This is an unscored retry. Your first answer is saved.</p>
-    ${asking ? (moves ? moveOptions(q,null) : multiplierOptions(q,null)) : ''}
-    <div class="quiz-response">${asking ? '<button class="text-button" data-action="review-correction">Read the explanation again</button>' : moves ? moveFeedback(q,choice,true) : matchupFeedback(q,choice,false,true)}
-    ${quizActions(previous,next,!asking && !correct)}</div></section>`;
+  const selected = moves ? q.moves[choice] : null;
+  const value = moves ? selected.value : choice;
+  const correct = value === q.value;
+  const winners = moves ? q.moves.filter(m=>m.value===q.value) : [];
+  const best = correct ? selected : winners[0];
+  const expected = best ? `${esc(best.move)} · ${multiplier(q.value)}` : multiplier(q.value);
+  const chosen = selected ? `${esc(selected.move)} · ${multiplier(value)}` : multiplier(value);
+  const attack = best?.type ?? q.a;
+  const verdict = correct
+    ? `<b id="answer-verdict">${retry?'Correct on retry':'Correct'} · ${expected}</b>`
+    : `<div class="answer-comparison" id="answer-verdict">
+        <div><span>${retry?'Your retry':'Your answer'}</span><b>${chosen}</b></div>
+        <div><span>${moves?'Best move':'Correct answer'}</span><b>${expected}</b><span>${LABELS[q.value]}</span></div>
+      </div>`;
+  const notes = [];
+  if (retry) notes.push('This retry is unscored. Your first answer counts toward your score.');
+  if (!retry && session.hint) notes.push('Hint used · Assisted practice.');
+  if (winners.length>1) notes.push(`Also correct: ${winners.filter(m=>m!==best).map(m=>esc(m.move)).join(', ')}.`);
+  return `<div class="feedback ${correct?'good':'bad'}" role="status">${verdict}
+    ${memoryFeedback(q,attack,correct)}${notes.length?`<small>${notes.join(' ')}</small>`:''}</div>`;
+}
+
+function questionTurn(q) {
+  const x = session, moves = x.mode === 'moves';
+  const previous = x.mode === 'lesson' && x.index > 0 ? previousQuestionButton() : '';
+  const next = x.index+1 === x.questions.length ? 'See your results' : moves ? 'Next battle' : 'Next matchup';
+  const first = x.answers[x.index];
+  const options = (scoredAnswer) => moves ? moveOptions(q,scoredAnswer) : multiplierOptions(q,scoredAnswer);
+
+  if (x.retry?.choice === null) {
+    const best = moves ? q.moves.find(m=>m.value===q.value) : null;
+    const prompt = moves ? `Which move should ${esc(byId(q.pokemonId).name)} use against ${typeText(q.ds.join(' / '))}?`
+      : `A ${typeText(q.a)} move hits ${typeText(q.ds.join(' / '))}. How effective is it?`;
+    return `<div class="retry-choices"><p id="retry-instructions"><b>Unscored retry</b> · ${prompt}</p>
+      ${options()}</div>
+      <details class="retry-explanation"${x.retry.explanationOpen?' open':''}><summary>Read the explanation</summary>
+        <b>${best?esc(best.move)+' · ':''}${multiplier(q.value)} · ${LABELS[q.value]}</b>
+        ${memoryFeedback(q,best?.type ?? q.a)}</details>
+      ${quizActions(previous,next)}`;
+  }
+
+  if (x.answered) {
+    const choice = x.retry ? x.retry.choice : moves ? first.moveIndex : first.value;
+    const correct = (moves ? q.moves[choice].value : choice) === q.value;
+    return `${first.correct?options(first):''}<div class="quiz-response answer-correction">${questionFeedback(q,choice,Boolean(x.retry))}
+        ${quizActions(previous,next,!correct && canRetry(x))}</div>${moves?q.moves.map(moveInfo).join(''):''}`;
+  }
+
+  if (moves) return `${options()}<p class="small muted key-help">Use the number keys to choose a move.</p>`;
+  const hint = !['daily','challenge'].includes(x.mode) ? `<button class="text-button hint-button" data-action="hint">${icon('spark')} Give me a clue</button>` : '';
+  return `${mistakeReminder(q)}${options()}<div class="quiz-response">${x.hint?questionHint(q,state.era):hint}${previous?quizActions(previous):''}
+    ${x.hint?'':'<p class="small muted key-help">Use the number keys to answer.</p>'}</div>`;
 }
 
 function mistakeReminder(q){
   const r=bucket().records[q.key],m=r?.lastMistake;
   if(!m||session?.answered||['challenge','daily'].includes(session?.mode)||(r.streak!==0&&!r.moveMisses))return '';
-  return `<div class="mistake-reminder">${icon('spark')}<span>Back for review. Follow the ${typeText(q.a)} move into ${typeText(q.ds.join(' / '))}.</span></div>`;
+  return `<div class="mistake-reminder">${icon('spark')}<span>Follow the ${typeText(q.a)} move into ${typeText(q.ds.join(' / '))}.</span></div>`;
 }
 function submitMove(index){
   if(!session||session.mode!=='moves')return;
@@ -357,16 +495,21 @@ function submitMove(index){
   const answer=recordMoveChoice(bucket(),q,index);
   session.answers.push(answer);session.answered=true;
   finalizeSession(session,bucket());
-  sounds.playBattle(q.moves[index].type,answer.correct);save();renderQuizResponse('[data-action="next"]');
+  sounds.playBattle(q.moves[index].type,answer.correct);save();updateQuestionTurn('[data-action="next"]',true);
 }
+function moveCaption(q) {
+  const index = session.retry ? session.retry.choice : session.answers[session.index]?.moveIndex;
+  const selected = index == null ? null : q.moves[index];
+  const types = selected ? [selected.type] : pokemonTypes(byId(q.pokemonId),state.era);
+  return `<b class="battle-move-name">${selected?esc(selected.move):'Choose your move'}</b><div>${types.map(t=>badge(t,true)).join(' ')}</div>`;
+}
+
 function moveBattleView(){
-  const x=session,q=x.questions[x.index],answer=x.answers[x.index],partner=byId(q.pokemonId),selected=answer&&q.moves[answer.moveIndex];
-  return `<div class="session-header"><button class="text-button" data-action="exit">${icon('close')} Leave session</button><span class="pill">PICK THE MOVE · ${ERAS[state.era].short}</span><b>${x.index+1} / ${x.questions.length}</b></div>
-    <div class="progress-track session-track"><span style="width:${x.index/x.questions.length*100}%"></span></div>
-    <section class="battle-panel move-choice-panel"><div class="eyebrow">THINK LIKE A TRAINER</div><h1>Which move has the best type advantage?</h1><p>Choose a move for <strong>${partner.name}</strong>. Compare the type multiplier; power, STAB, stats, abilities, and special effects are set aside.</p>
-    <div class="battle-scene ${x.answered?(answer.correct?'battle-success':'battle-miss'):''}"><span class="battle-scene-label">${esc(q.game)} · TRAINING BATTLE</span><div class="battle-types"><div><span class="small eyebrow">YOUR ATTACKER</span>${battleActor(pokemonTypes(partner,state.era),true,partner.id)}<b class="battle-move-name">${selected?esc(selected.move):'Choose your move'}</b><div>${selected?badge(selected.type,true):pokemonTypes(partner,state.era).map(t=>badge(t)).join(' ')}</div></div><span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span><div><span class="small eyebrow">DEFENDING TARGET</span>${battleActor(q.ds,false,q.targetId)}<span class="battle-move-name battle-target-label">Defending types</span><div>${q.ds.map(t=>badge(t,true)).join(' ')}</div></div></div></div>
-    ${moveOptions(q,answer)}
-    ${x.answered?`<div class="quiz-response">${moveFeedback(q,answer.moveIndex)}${quizActions('',x.index+1===x.questions.length?'See your results':'Next battle',canRetry(x))}</div>${q.moves.map(moveInfo).join('')}`:'<p class="small muted key-help">Use the number keys to choose a move. Every option is verified for this Pokémon in '+esc(q.game)+'.</p>'}</section>`;
+  const q = session.questions[session.index], partner = byId(q.pokemonId);
+  return `${questionHeader('PICK THE MOVE')}
+    <section class="battle-panel move-choice-panel"><div class="eyebrow">THINK LIKE A TRAINER</div><h1>Which move has the best type advantage?</h1><p>Choose a move for <strong>${esc(partner.name)}</strong> using its type multiplier.</p>
+    <div class="battle-scene${session.answers[session.index]?.correct?' battle-success':''}"><span class="battle-scene-label">${esc(q.game)} · TRAINING BATTLE</span><div class="battle-types"><div><span class="small eyebrow">YOUR ATTACKER</span>${battleActor(pokemonTypes(partner,state.era),true,partner.id)}<div class="move-caption">${moveCaption(q)}</div></div><span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span><div><span class="small eyebrow">DEFENDING TARGET</span>${battleActor(q.ds,false,q.targetId)}<span class="battle-move-name battle-target-label">Defending types</span><div>${q.ds.map(t=>badge(t,true)).join(' ')}</div></div></div></div>
+    <div class="question-turn">${questionTurn(q)}</div></section>`;
 }
 function moveInfo(move){
   if(!move)return `<div class="move-exception">Generation I’s only Dragon move is Dragon Rage, which deals a fixed 40 HP. This question practices the Dragon chart rule rather than using Dragon Rage.</div>`;
@@ -540,7 +683,7 @@ if (action === 'previous-question' || action === 'next-review-question') {
     }
   }
 }
-if(action==='hint'&&session&&!['challenge','daily'].includes(session.mode)&&!session.answered){session.hint=true;renderQuizResponse('.hint-box');}
+if(action==='hint'&&session&&!['challenge','daily'].includes(session.mode)&&!session.answered){session.hint=true;updateQuestionTurn('.hint-box');}
 if (action === 'answer-choices') {
   const choices = document.querySelector('.battle-panel .answer-options');
   const first = choices?.querySelector('button:enabled');
@@ -552,11 +695,7 @@ if (action === 'answer-choices') {
 }
 if(action==='retry' && session?.reviewIndex == null && canRetry(session)){
   session.retry = {choice:null};
-  renderQuizStep();
-}
-if(action==='review-correction' && session?.retry?.choice === null){
-  session.retry = null;
-  renderQuizResponse('[data-action="retry"]');
+  updateQuestionTurn('.retry-choices button');
 }
 if(action==='next'&&session?.answered){session.index++;sounds.play(session.index===session.questions.length?(session.mode==='challenge'&&session.answers.filter(a=>a.correct&&!a.assisted).length>=CHALLENGE_PASS?'badge':'complete'):'tap');session.answered=false;session.hint=false;delete session.revealed;session.retry=null;renderQuizStep();}
 if (action === 'exit') dialog('Leave this practice session?','<p>Your answers so far are saved. You can start a new session anytime.</p>',[{label:'Keep practicing',value:false},{label:'Leave session',value:true}],ok=>{
@@ -567,7 +706,11 @@ if (action === 'exit') dialog('Leave this practice session?','<p>Your answers so
 });
 if(action==='share-daily')shareDaily(session?.dailyDay||dayKey());
 if(action==='again'){const {mode,lesson,focusType}=session;startSession(mode,lesson?LESSONS.find(l=>l.id===lesson):null,focusType?pairsFor(state.era).filter(q=>q.a===focusType):null,focusType);}
-if(action==='next-lesson'){const i=LESSONS.findIndex(l=>l.id===session.lesson),course=courseStatus(bucket(),state.era);openLesson(course.graduated?'graduation':LESSONS.slice(i+1).find(l=>lessonQuestions(l,state.era).length)?.id||course.next.id);}
+if (action === 'next-lesson') {
+  const course = courseStatus(bucket(), state.era);
+  const next = nextCourseLesson(session.lesson, course);
+  if (next) openLesson(next.id);
+}
 if(action==='type-practice'){const ts=typesFor(state.era),a=libraryType,qs=ts.map(d=>({a,ds:[d],key:matchupKey(a,[d]),value:effectiveness(a,d,state.era)}));startSession('attack',null,qs,a);}
 if(action==='save-menu')openSaveMenu();
 if(action==='export')exportProgress();
@@ -584,8 +727,9 @@ function submitRetry(choice) {
   const q = session.questions[session.index];
   const move = session.mode === 'moves' ? q.moves[choice] : null;
   session.retry.choice = choice;
+  delete session.retry.explanationOpen;
   sounds.playBattle(move?.type ?? q.a,(move?.value ?? choice) === q.value);
-  renderQuizResponse('[data-action="next"]');
+  updateQuestionTurn('[data-action="next"]');
 }
 
 function submit(value) {
@@ -599,7 +743,7 @@ function submit(value) {
   recordAnswer(bucket(),q.key,correct,session.hint,Date.now(),{kind:'multiplier',selected:value});
   finalizeSession(session,bucket());
   save();
-  renderQuizResponse('[data-action="next"]');
+  updateQuestionTurn('[data-action="next"]',true);
 }
 document.addEventListener('input',e=>{if(e.target.id==='sound-volume'){settings.volume=Number(e.target.value);sounds.configure({enabled:settings.sound,volume:settings.volume,battleEffects:settings.battleEffects});saveSettings();document.querySelector('#volume-value').textContent=settings.volume+'%';document.querySelectorAll('.sound-preview').forEach(b=>b.disabled=!soundOn()||(b.dataset.action==='effect-preview'&&!settings.battleEffects));refreshSoundControl();}if(e.target.id==='type-search'){librarySearch=e.target.value;document.querySelector('#type-list').innerHTML=typeList();}});
 document.addEventListener('change',e=>{if(e.target.id==='battle-effects'){settings.battleEffects=e.target.checked;sounds.configure({enabled:settings.sound,volume:settings.volume,battleEffects:settings.battleEffects});saveSettings();document.querySelector('[data-action="effect-preview"]').disabled=!soundOn()||!settings.battleEffects;}if(e.target.id==='sound-enabled'){settings.sound=e.target.checked;sounds.configure({enabled:settings.sound,volume:settings.volume,battleEffects:settings.battleEffects});saveSettings();document.querySelectorAll('.sound-preview').forEach(b=>b.disabled=!soundOn()||(b.dataset.action==='effect-preview'&&!settings.battleEffects));refreshSoundControl();}if(e.target.id==='era'){const era=e.target.value,change=()=>{syncProgress();state.era=era;session=null;lessonId=null;save();render();toast(`Now using ${ERAS[era].name}. Progress is tracked separately.`);};if(session&&session.index<session.questions.length){e.target.value=state.era;dialog('Switch game rules?',`<p>Your answered questions are saved. Switching eras ends this session and loads the selected era’s progress.</p>`,[{label:'Keep practicing',value:false},{label:'Switch era',value:true}],ok=>{if(ok)change();});}else change();}

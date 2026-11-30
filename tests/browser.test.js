@@ -1,4 +1,5 @@
 import {runLearningBackBrowserTests} from './learning-back-browser.js';
+import {runResultReviewChecks} from './result-review-browser.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {runNavigationBrowserChecks} from './navigation-browser.js';
@@ -52,6 +53,7 @@ async function correctAnswer(page,era='6'){
 try{
   browser=await chromium.launch(launchOptions);
   await runLearningBackBrowserTests(run,base);
+  await runResultReviewChecks(run,base);
   await runNavigationBrowserChecks(run,base);
   await run('A returning beginner can reveal the rule without guessing or being primed with their earlier error',async(page,context)=>{
     const state = freshState();

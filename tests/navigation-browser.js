@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import { SESSION_KEY } from '../src/session.js';
 import { STORAGE_KEY } from '../src/progress.js';
-import { mnemonic } from '../src/data.js';
+import { mnemonic, multiplier } from '../src/data.js';
 
 function readSession(page) {
   return page.evaluate(key => JSON.parse(sessionStorage.getItem(key)),SESSION_KEY);
+}
+
+async function matchupContext(page) {
+  const actors = await page.locator('.battle-scene .actor-name').allTextContents();
+  assert.equal(actors.length,2,'Both the attacker and defender should remain in the question.');
+  return {actors,position:await page.locator('.session-header b').innerText()};
 }
 
 async function assertFocusedAndVisible(locator) {
@@ -53,8 +59,15 @@ export async function runNavigationBrowserChecks(run,base) {
       await assertFocusedAndVisible(page.locator('.battle-panel h1'));
 
       for (let index = 1; index < questions.length; index++) {
-        await page.locator(`[data-answer="${questions[index].value}"]`).click();
+        const last = index === questions.length - 1;
+        const correct = questions[index].value;
+        const choice = last ? (correct === 0 ? 1 : 0) : correct;
+        await page.locator(`[data-answer="${choice}"]`).click();
         await assertFocusedAndVisible(next);
+        if (last) {
+          await page.locator('.feedback.bad').waitFor();
+          assert.match(await next.innerText(),/result|finish/i);
+        }
         if (index === 1) {
           await page.locator('[data-action="previous-question"]').click();
           await assertFocusedAndVisible(page.locator('.lesson-review h1'));
@@ -98,31 +111,55 @@ export async function runNavigationBrowserChecks(run,base) {
     await assertFocusedAndVisible(page.getByRole('heading',{name:'The practice arena'}));
   },{viewport:{width:320,height:450}});
 
-  await run('Ground Zero automatically teaches a miss and allows unscored recall after a reload',async page=>{
+  await run('A missed Ground Zero question keeps its matchup through correction, retry, and refresh',async page=>{
     await page.goto(base+'#learn');
     await page.locator('[data-lesson="basics"]').click();
     await page.locator('[data-action="lesson-start"]').click();
     const {questions,era} = await readSession(page);
     const q = questions[0];
     const wrong = q.value === 0 ? 1 : 0;
+    const context = await matchupContext(page);
     await page.locator(`[data-answer="${wrong}"]`).click();
     const feedback = page.locator('.feedback.bad');
-    assert.match(await feedback.textContent(),/Memory hook/);
-    assert.ok((await feedback.textContent()).includes(mnemonic(q.a,q.ds[0],era)));
+    const correction = await feedback.innerText();
+    const comparison = feedback.locator('.answer-comparison > div');
+    assert.equal(await comparison.filter({hasText:'Your answer'}).locator('b').innerText(),multiplier(wrong));
+    assert.equal(await comparison.filter({hasText:'Correct answer'}).locator('b').innerText(),multiplier(q.value));
+    assert.ok(correction.includes(mnemonic(q.a,q.ds[0],era)));
+    assert.doesNotMatch(await page.locator('.battle-panel').innerText(),/New matchup unlocked/i);
     const progress = () => page.evaluate(key=>localStorage.getItem(key),STORAGE_KEY);
     const original = await progress();
-    await page.getByRole('button',{name:'Try again',exact:true}).click();
-    assert.equal(await page.locator('.feedback, .answer-option.correct, .answer-option.incorrect').count(),0);
+    const retry = page.locator('[data-action="retry"]');
+    const scene = await page.locator('.battle-scene').elementHandle();
+    await retry.click();
+    assert.ok(await scene.evaluate(el=>el===document.querySelector('.battle-scene')),'Retrying should preserve the battle scene.');
+    assert.deepEqual(await matchupContext(page),context);
+    await assertFocusedAndVisible(page.locator('[data-answer]:enabled').first());
+    assert.equal(await page.locator('.feedback:visible, .answer-option.correct, .answer-option.incorrect').count(),0);
     await page.reload();
-    await page.getByRole('heading',{name:'Try it from memory'}).waitFor();
-    await page.getByRole('button',{name:'Read the explanation again'}).click();
+    await page.locator('[data-answer]:enabled').first().waitFor();
+    assert.deepEqual(await matchupContext(page),context);
+    const retryScene = await page.locator('.battle-scene').elementHandle();
+    const explanation = page.locator('.retry-explanation');
+    await explanation.locator('summary').click();
+    assert.ok((await explanation.innerText()).includes(mnemonic(q.a,q.ds[0],era)));
+    assert.equal((await readSession(page)).retry.choice,null);
+    assert.equal(await page.locator('[data-answer]:enabled').count(),4);
+    assert.deepEqual(await matchupContext(page),context);
+    await explanation.locator('summary').click();
+    assert.equal(await explanation.evaluate(detail=>detail.open),false);
+    const outcomes = [0,.5,1,2];
+    const secondMiss = outcomes.find(value=>value!==wrong && value!==q.value);
+    await page.keyboard.press(String(outcomes.indexOf(secondMiss)+1));
     await feedback.waitFor();
-    await page.getByRole('button',{name:'Try again',exact:true}).click();
-    await page.keyboard.press(String([0,.5,1,2].indexOf(wrong)+1));
-    await feedback.waitFor();
-    await page.getByRole('button',{name:'Try again',exact:true}).click();
-    await page.keyboard.press(String([0,.5,1,2].indexOf(q.value)+1));
-    assert.match(await page.locator('.feedback.good').textContent(),/You recalled it/);
+    assert.equal(await comparison.filter({hasText:'Your retry'}).locator('b').innerText(),multiplier(secondMiss));
+    assert.equal(await progress(),original);
+    await retry.click();
+    await page.keyboard.press(String(outcomes.indexOf(q.value)+1));
+    const retryResult = page.locator('.feedback.good');
+    assert.match(await retryResult.innerText(),/Correct on retry/i);
+    assert.ok(await retryScene.evaluate(el=>el===document.querySelector('.battle-scene')));
+    assert.deepEqual(await matchupContext(page),context);
     await assertFocusedAndVisible(page.locator('[data-action="next"]'));
     await page.reload();
     await page.locator('.feedback.good').waitFor();
@@ -147,11 +184,19 @@ export async function runNavigationBrowserChecks(run,base) {
       const wrong = moves ? q.moves.findIndex(m=>m.value!==q.value) : q.value===0 ? 1 : 0;
       const right = moves ? q.moves.findIndex(m=>m.value===q.value) : q.value;
       const attribute = moves ? 'data-move' : 'data-answer';
+      const context = await matchupContext(page);
       await page.locator(`[${attribute}="${wrong}"]`).click();
       const before = await page.evaluate(k=>localStorage.getItem(k),STORAGE_KEY);
       const text = await page.locator('.feedback.bad').textContent();
+      if (moves) {
+        assert.match(text,/best move/i);
+        assert.ok(text.includes(q.moves[wrong].move));
+        assert.ok(text.includes(q.moves[right].move));
+      }
       for (const defender of q.ds) assert.ok(text.includes(mnemonic(moves?q.moves[right].type:q.a,defender,era)));
-      await page.getByRole('button',{name:'Try again',exact:true}).click();
+      await page.locator('[data-action="retry"]').click();
+      await assertFocusedAndVisible(page.locator(`[${attribute}]:enabled`).first());
+      assert.deepEqual(await matchupContext(page),context);
       await page.locator(`[${attribute}="${right}"]`).click();
       await page.locator('.feedback.good').waitFor();
       assert.equal(await page.evaluate(k=>localStorage.getItem(k),STORAGE_KEY),before);

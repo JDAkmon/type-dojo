@@ -2,6 +2,24 @@
   display: flow-root;
 }
 
+.move-caption { display: contents; }
+.answer-correction .feedback { margin: 18px 0 10px; }
+.answer-comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.answer-comparison > div { min-width: 0; }
+.answer-comparison > div + div { border-left: 1px solid #d8c9ab; padding-left: 12px; }
+.answer-comparison span { display: block; font-size: 12px; color: #645a43; }
+.answer-comparison b { display: block; font-size: 18px; line-height: 1.35; color: #3d4d3a; }
+.retry-choices > p { margin: 16px 0 8px; font-size: 13px; }
+.retry-choices .answer-options, .retry-choices .move-options { margin-top: 10px; }
+.retry-explanation { text-align: left; font-size: 13px; color: #485e4a; }
+.retry-explanation summary { width: fit-content; padding: 6px 0; cursor: pointer; font-weight: 650; }
+.retry-explanation[open] { padding-bottom: 8px; }
+.retry-explanation p { margin-top: 5px; }
+
 .quiz-actions {
   display: flex;
   flex-wrap: wrap;
@@ -53,4 +71,20 @@
 .chart-lesson-return small {
   margin-bottom: 3px;
   color: #4e6246;
+}
+
+.answer-review .review-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.review-matchup { flex-wrap: wrap; }
+.review-values {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .answer-review .review-row { grid-template-columns: auto minmax(0, 1fr); }
+  .review-values { grid-column: 2; text-align: left; }
 }

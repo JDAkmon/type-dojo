@@ -51,7 +51,8 @@ export async function runLearningBackBrowserTests(run, base) {
     await chart.click();
     await page.reload();
     await backToLesson.click();
-    await page.locator('.retry-panel h1').waitFor();
+    await page.locator('.battle-panel .battle-scene').waitFor();
+    await page.locator('[data-answer]:enabled').first().waitFor();
     assert.deepEqual(await readSession(),retry);
   },{viewport:{width:390,height:844}});
 

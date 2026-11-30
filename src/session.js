@@ -102,6 +102,7 @@ export function restoreSession(value) {
     const allowed = mode === 'moves' ? question.moves.map((_,i)=>i) : question.ds.length === 2 ? [0,.25,.5,1,2,4] : [0,.5,1,2];
     if (choice !== null && !allowed.includes(choice)) throw new Error('Invalid retry choice.');
     session.retry = {choice};
+    if (choice === null && value.retry.explanationOpen === true) session.retry.explanationOpen = true;
   }
   return session;
 }
