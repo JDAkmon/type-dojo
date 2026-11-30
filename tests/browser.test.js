@@ -115,19 +115,57 @@ try{
     assert.equal(types.length,18);
     assert.deepEqual([...seen].sort(),types.map(type=>type.toLowerCase()+'.svg').sort());
   });
+  const learningMethods=['guides/how-to-learn.html','guides/mnemonics.html'];
   await run('Learning guides and app introduction are readable without JavaScript',async(page,context)=>{
-    const pages=['','guides/index.html','guides/type-effectiveness.html','guides/type-immunities.html','guides/dual-types.html','guides/generation-differences.html'];
-    for(const route of pages){
-      await page.goto(base+route);assert.equal(await page.locator('h1').count(),1);
-      assert.ok((await page.locator('main').textContent()).length>500);
-      for(const width of [320,390,1365]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' overflow');}
-      if(route.includes('guides/')&&!route.endsWith('index.html')){await page.locator('summary').click();assert.equal(await page.locator('details[open]').count(),1);assert.match(await page.locator('link[rel="canonical"]').getAttribute('href'),/https:\/\/jdakmon.github.io\/type-dojo\/guides\//);}
-      const links=await page.locator('main a').evaluateAll(as=>as.map(a=>a.href));
-      for(const url of new Set(links.filter(u=>u.startsWith(base))))assert.ok((await context.request.get(url.split('#')[0])).ok(),url);
+    const articles=['guides/type-effectiveness.html','guides/type-immunities.html','guides/dual-types.html','guides/generation-differences.html',...learningMethods];
+    const sitemap=await (await context.request.get(base+'sitemap.xml')).text();
+    for (const route of ['','guides/index.html',...articles]) {
+      await page.goto(base+route);
+      assert.equal(await page.locator('h1').count(),1);
+      assert.ok((await page.locator('main').innerText()).length>500);
+      for (const width of [320,390,1365]) {
+        await page.setViewportSize({width,height:844});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' overflow');
+      }
+
+      const links=await page.locator('a[href]').evaluateAll(anchors=>anchors.map(a=>a.href));
+      if (articles.includes(route)) {
+        const canonical='https://jdakmon.github.io/type-dojo/'+route;
+        assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),canonical);
+        assert.ok(sitemap.includes('<loc>'+canonical+'</loc>'),route+' is missing from the sitemap');
+        if (learningMethods.includes(route)) {
+          assert.ok(links.some(href=>href.startsWith('https://') && new URL(href).hostname!=='jdakmon.github.io'),route+' should link to its research');
+        }
+        const checks=page.locator('main details');
+        if (!learningMethods.includes(route)) assert.ok(await checks.count()>0);
+        for (const check of await checks.all()) {
+          const open=await check.evaluate(detail=>detail.open);
+          await check.locator('summary').click();
+          assert.equal(await check.evaluate(detail=>detail.open),!open);
+        }
+      } else {
+        for (const guide of learningMethods) assert.ok(links.includes(base+guide),route+' should link to '+guide);
+      }
+      for (const href of new Set(links.filter(href=>new URL(href).origin===new URL(base).origin))) {
+        assert.ok(href.startsWith(base),'Link leaves the Pages project: '+href);
+        assert.ok((await context.request.get(href.split('#')[0])).ok(),href);
+      }
     }
-    const sitemap=await (await context.request.get(base+'sitemap.xml')).text();assert.match(sitemap,/guides\/generation-differences.html/);
     if(process.env.AUDIT_SCREENSHOTS){await page.goto(base+'guides/dual-types.html');await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(process.env.AUDIT_SCREENSHOTS,'learning-guide-mobile.png'),fullPage:true});}
   },{javaScriptEnabled:false});
+
+  await run('Learning methods are reachable from Ground Zero and Overview',async page=>{
+    for (const route of ['#learn','#home']) {
+      await page.goto(base+route);
+      await page.locator('nav a[aria-current="page"][href="'+route+'"]').waitFor();
+      for (const guide of learningMethods) {
+        const link=page.locator('main a[href$="'+guide+'"]').first();
+        assert.ok(await link.isVisible(),guide+' should be available at '+route);
+        assert.equal(await link.evaluate(anchor=>anchor.href),base+guide);
+        assert.ok((await link.innerText()).trim(),guide+' should have a readable label');
+      }
+    }
+  });
 
   await run('Daily gym resumes, preserves and shares the first score until reset',async (page,context)=>{
     await page.goto(base);await page.locator('[data-mode="daily"]').click();

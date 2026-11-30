@@ -22,6 +22,6 @@ if(tag){
   await writeFile(entry,(await readFile(entry,'utf8')).replace('</head>',`  ${tag}\n</head>`));
 }
 await writeFile(path.join(output,'.nojekyll'),'');
-const pages=['','about.html','privacy.html','guides/index.html','guides/type-effectiveness.html','guides/type-immunities.html','guides/dual-types.html','guides/generation-differences.html'];
+const pages=['','about.html','privacy.html','guides/index.html','guides/how-to-learn.html','guides/mnemonics.html','guides/type-effectiveness.html','guides/type-immunities.html','guides/dual-types.html','guides/generation-differences.html'];
 await writeFile(path.join(output,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+pages.map(p=>'<url><loc>https://jdakmon.github.io/type-dojo/'+p+'</loc></url>').join('')+'</urlset>');
 console.log('GitHub Pages artifact ready.');
