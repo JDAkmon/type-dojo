@@ -187,6 +187,12 @@ export function recentMistakes(bucket,era,limit=3){
   const ts=typesFor(era);
   return Object.entries(bucket.records).filter(([,r])=>(r.attempts>0||r.moveMisses>0)&&(r.streak===0||r.moveMisses)&&r.lastMistake).sort((a,b)=>b[1].lastMistake.at-a[1].lastMistake.at).map(([key,record])=>{const [a,def]=key.split('>'),ds=def.split('+');return {key,a,ds,value:dualEffectiveness(a,ds,era),record};}).filter(q=>[q.a,...q.ds].every(t=>ts.includes(t))).slice(0,limit);
 }
+function addRecordCounts(left, right) {
+  const total = left + right;
+  if (!Number.isSafeInteger(total)) throw new Error('Matchup history exceeds the safe integer limit.');
+  return total;
+}
+
 export function validateState(value) {
   if(!value||value.version!==1||!['1','2','6'].includes(value.era)||!value.eras) throw new Error('This is not a Type Dojo backup.');
   for(const era of Object.keys(ERAS)) {
@@ -204,7 +210,7 @@ export function validateState(value) {
       if(extra.length||!ts.includes(a)||ds.length>2||new Set(ds).size!==ds.length||ds.some(d=>!ts.includes(d))||!r||['attempts','correct','streak'].some(k=>!Number.isSafeInteger(r[k])||r[k]<0)||r.correct>r.attempts||r.streak>r.correct||['due','last'].some(k=>!Number.isFinite(r[k])||r[k]<0)) throw new Error('Invalid matchup record.');
       if(r.retained!==undefined&&typeof r.retained!=='boolean')throw new Error('Invalid recall history.');
       if(r.moveMisses!==undefined&&(!Number.isSafeInteger(r.moveMisses)||r.moveMisses<0))throw new Error('Invalid move mistake count.');
-      if(r.wrongAnswers!==undefined&&(!r.wrongAnswers||typeof r.wrongAnswers!=='object'||Array.isArray(r.wrongAnswers)||Object.entries(r.wrongAnswers).some(([v,n])=>![0,.25,.5,1,2,4].includes(Number(v))||!Number.isSafeInteger(n)||n<0)||Object.values(r.wrongAnswers).reduce((s,n)=>s+n,0)>r.attempts-r.correct))throw new Error('Invalid mistake history.');
+      if(r.wrongAnswers!==undefined&&(!r.wrongAnswers||typeof r.wrongAnswers!=='object'||Array.isArray(r.wrongAnswers)||Object.entries(r.wrongAnswers).some(([v,n])=>![0,.25,.5,1,2,4].includes(Number(v))||!Number.isSafeInteger(n)||n<0)||Object.values(r.wrongAnswers).reduce(addRecordCounts,0)>r.attempts-r.correct))throw new Error('Invalid mistake history.');
       const m=r.lastMistake;
       if(m!=null&&(!['multiplier','move'].includes(m.kind)||(m.selected!==null&&![0,.25,.5,1,2,4].includes(m.selected))||(m.betterType!==null&&!ts.includes(m.betterType))||!Number.isFinite(m.at)||m.at<0||m.at>r.last))throw new Error('Invalid last mistake.');
     }
@@ -221,9 +227,17 @@ export function validateState(value) {
       const previous=records[k];
       if(!previous){records[k]=next;continue;}
       const latest=next.last>=previous.last?next:previous,wrongAnswers={...previous.wrongAnswers};
-      for(const [v,n] of Object.entries(next.wrongAnswers))wrongAnswers[v]=(wrongAnswers[v]||0)+n;
+      for (const [value, count] of Object.entries(next.wrongAnswers)) {
+        wrongAnswers[value] = addRecordCounts(wrongAnswers[value] ?? 0, count);
+      }
       const lastMistake=[previous.lastMistake,next.lastMistake].filter(Boolean).sort((x,y)=>y.at-x.at)[0]||null;
-      records[k]={...latest,attempts:previous.attempts+next.attempts,correct:previous.correct+next.correct,assisted:previous.assisted+next.assisted,due:Math.min(previous.due,next.due),wrongAnswers,lastMistake,moveMisses:previous.moveMisses+next.moveMisses};
+      records[k] = {
+        ...latest, wrongAnswers, lastMistake, due:Math.min(previous.due,next.due),
+        attempts:addRecordCounts(previous.attempts,next.attempts),
+        correct:addRecordCounts(previous.correct,next.correct),
+        assisted:addRecordCounts(previous.assisted,next.assisted),
+        moveMisses:addRecordCounts(previous.moveMisses,next.moveMisses)
+      };
     }
     clean.eras[era]={daily:{...b.daily},buddyStage:b.buddyStage||0,xp:b.xp,lessons:[...new Set(b.lessons)],days:[...new Set(b.days)],challenge:b.challenge?{attempts:b.challenge.attempts,bestCorrect:b.challenge.bestCorrect,lastCorrect:b.challenge.lastCorrect,lastAt:b.challenge.lastAt,passedAt:b.challenge.passedAt}:null,battles:b.battles?{attempts:b.battles.attempts,correct:b.battles.correct}:{attempts:0,correct:0},records};
   }

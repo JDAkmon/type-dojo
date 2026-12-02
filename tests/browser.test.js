@@ -1,5 +1,6 @@
 import {runLearningBackBrowserTests} from './learning-back-browser.js';
 import {runCheckpointBrowserChecks} from './checkpoint-browser.js';
+import {runFullCheckpointChecks} from './full-checkpoint-browser.js';
 import {runLessonChartChecks} from './lesson-charts-browser.js';
 import {runEraTrainerChecks} from './era-trainer-browser.js';
 import {runResultReviewChecks} from './result-review-browser.js';
@@ -107,6 +108,7 @@ try{
     assert.ok(await planCard.getByRole('button',{name:'Start the first lesson'}).isVisible());
   });
   await runCheckpointBrowserChecks(run,base);
+  await runFullCheckpointChecks(run,base);
   await runLessonChartChecks(run,base);
   await runEraTrainerChecks(run,base);
   await runLearningBackBrowserTests(run,base);

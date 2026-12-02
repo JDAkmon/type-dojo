@@ -84,7 +84,8 @@ function readRound(value) {
   const lesson = value.lesson == null ? null : LESSONS.find(l => l.id === value.lesson);
   if ((mode === 'lesson') !== !!lesson || (value.focusType != null && (mode !== 'attack' || !types.includes(value.focusType)))) throw new Error('Invalid practice focus.');
   const questions = value.questions.map(q => {
-    if (!q || !types.includes(q.a) || !Array.isArray(q.ds) || q.ds.some(t => !types.includes(t))) throw new Error('Invalid matchup.');
+    if (!q || !types.includes(q.a) || !Array.isArray(q.ds) || q.ds.length < 1 || q.ds.length > 2 ||
+        new Set(q.ds).size !== q.ds.length || q.ds.some(t => !types.includes(t))) throw new Error('Invalid matchup.');
     const clean = {a:q.a, ds:[...q.ds], key:matchupKey(q.a,q.ds), value:dualEffectiveness(q.a,q.ds,era)};
     if (mode !== 'moves') return clean;
     const set = BATTLE_SETS[era].find(s => s.pokemonId === q.pokemonId && s.game === q.game);

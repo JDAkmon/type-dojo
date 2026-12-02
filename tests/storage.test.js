@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {freshState,STORAGE_KEY} from '../src/progress.js';
-import {loadProgress,saveProgress,saveCheckpoint,recoveryFiles,RECOVERY_KEY} from '../src/storage.js';
+import {loadProgress,saveProgress,saveCheckpoint,recoveryFiles,RECOVERY_KEY,ERA_TRAINER_KEY} from '../src/storage.js';
 import {READING_KEY,SESSION_KEY} from '../src/session.js';
 
 function memoryStorage(raw){
@@ -138,4 +138,113 @@ test('A near-quota transfer fails safely when the new bookmark cannot fit alongs
   assert.throws(write, /local quota/);
   assert.equal(tab.getItem(READING_KEY), withRoom);
   assert.equal(tab.getItem(SESSION_KEY), null);
+});
+
+const resetKey = 'type-dojo-reset-backup-v1';
+const drill = {from:'1',to:'6',round:null};
+const oldProgress = JSON.stringify(freshState(), null, 2);
+
+function fullDestination(session, lessonId, eraTrainer) {
+  const state = freshState();
+  state.era = '2';
+  state.eras['2'].xp = 90;
+  const view = eraTrainer ? 'generations' : session ? 'practice' : lessonId ? 'learn' : 'home';
+  return {version:2, state, session, lessonId, view, eraTrainer};
+}
+
+function storagePair(mask) {
+  const progress = memoryStorage(oldProgress), tab = memoryStorage();
+  for (const [i, key] of [SESSION_KEY, READING_KEY, ERA_TRAINER_KEY].entries()) {
+    if (mask & (1 << i)) tab.setItem(key, ' old '+key+' ');
+  }
+  if (mask & 8) progress.setItem(resetKey, ' previous undo ');
+  progress.setItem(RECOVERY_KEY, '[]');
+  progress.setItem('prefs', 'sound disabled');
+  tab.setItem('unrelated', 'keep');
+  return {progress, tab};
+}
+
+function readPair({progress, tab}) {
+  return [progress.getItem(STORAGE_KEY), progress.getItem(resetKey), progress.getItem(RECOVERY_KEY),
+    progress.getItem('prefs'), tab.getItem(SESSION_KEY), tab.getItem(READING_KEY),
+    tab.getItem(ERA_TRAINER_KEY), tab.getItem('unrelated')];
+}
+
+test('Full checkpoints install the exact tab bookmarks for every prior combination and are idempotent', () => {
+  const quiz = {mode:'lesson',lesson:'elements',era:'2',index:3};
+  for (let mask = 0; mask < 16; mask++) {
+    for (const eraTrainer of [null,drill]) {
+      for (const [session,lessonId] of [[null,null],[null,'elements'],[quiz,'elements']]) {
+        const pair = storagePair(mask);
+        const saved = fullDestination(session,lessonId,eraTrainer);
+        const expected = [JSON.stringify(saved.state), null, '[]', 'sound disabled',
+          session ? JSON.stringify(session) : null,
+          !session && lessonId ? JSON.stringify({era:'2',lesson:lessonId}) : null,
+          eraTrainer ? JSON.stringify(eraTrainer) : null, 'keep'];
+        for (let repeat = 0; repeat < 2; repeat++) {
+          saveCheckpoint(pair.progress, pair.tab, saved);
+          assert.deepEqual(readPair(pair), expected);
+        }
+      }
+    }
+  }
+});
+
+test('Denied storage at each read, write or removal rolls back every previous byte of a full checkpoint', () => {
+  for (const saved of [fullDestination({mode:'lesson',index:1},'elements',drill),
+    fullDestination(null,'elements',drill), fullDestination(null,null,null)]) {
+    for (const mask of [0,7,8,15]) {
+      for (let failAt = 0; ; failAt++) {
+        const pair = storagePair(mask), before = readPair(pair);
+        let calls = 0;
+        for (const store of [pair.progress, pair.tab]) {
+          for (const name of ['getItem','setItem','removeItem']) {
+            const original = store[name];
+            store[name] = (...args) => {
+              if (calls++ === failAt) throw new Error('denied '+name);
+              return original(...args);
+            };
+          }
+        }
+        let failure;
+        try { saveCheckpoint(pair.progress, pair.tab, saved); }
+        catch (error) { failure = error; }
+        if (!failure) break;
+        assert.match(failure.message, /^denied /);
+        assert.deepEqual(readPair(pair), before, 'failed operation '+failAt);
+      }
+    }
+  }
+});
+
+test('A full restore cannot clear the only copies of read-only tab bookmarks or reset undo', () => {
+  for (const readOnly of ['progress','tab']) {
+    const pair = storagePair(15), before = readPair(pair);
+    pair[readOnly].setItem = () => {throw new Error('writes denied');};
+    assert.throws(() => saveCheckpoint(pair.progress,pair.tab,fullDestination(null,null,null)), /writes denied/);
+    assert.deepEqual(readPair(pair), before);
+  }
+});
+
+test('A short checkpoint preserves existing generation drill and reset undo entries', () => {
+  const pair = storagePair(15);
+  saveCheckpoint(pair.progress, pair.tab, {state:freshState(), session:null, lessonId:'basics'});
+  assert.equal(pair.progress.getItem(resetKey), ' previous undo ');
+  assert.equal(pair.tab.getItem(ERA_TRAINER_KEY), ' old '+ERA_TRAINER_KEY+' ');
+});
+
+test('Full restore at quota keeps a corrupt save, its recovery copy, and the destination’s original undo', () => {
+  const pair = storagePair(15);
+  const broken = '{"incomplete":';
+  pair.progress.setItem(STORAGE_KEY, broken);
+  const before = readPair(pair);
+  const set = pair.progress.setItem;
+  pair.progress.setItem = (key, value) => {
+    if (key === STORAGE_KEY) throw new Error('quota');
+    set(key, value);
+  };
+  assert.throws(() => saveCheckpoint(pair.progress, pair.tab, fullDestination(null,null,drill)), /quota/);
+  assert.deepEqual(recoveryFiles(pair.progress).map(item => item.raw), [broken]);
+  before[2] = pair.progress.getItem(RECOVERY_KEY);
+  assert.deepEqual(readPair(pair), before);
 });

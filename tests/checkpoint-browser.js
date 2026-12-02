@@ -9,7 +9,7 @@ const button = (page, name) => page.getByRole('button', {name, exact:true});
 
 async function openCheckpoint(page) {
   await button(page, 'Checkpoint').click();
-  const dialog = page.getByRole('dialog', {name:'Ground Zero checkpoint', exact:true});
+  const dialog = page.getByRole('dialog', {name:'Training checkpoint', exact:true});
   await dialog.waitFor();
   return dialog;
 }

@@ -1,8 +1,9 @@
 import {dayKey,dailyShare,evolutionStage,evolvedBuddy,EVOLUTIONS} from './journey.js';
-import {loadProgress,saveProgress,saveCheckpoint,recoveryFiles} from './storage.js';
+import {loadProgress,saveProgress,saveCheckpoint,recoveryFiles,ERA_TRAINER_KEY} from './storage.js';
 import {SESSION_KEY,READING_KEY,makeSession,makeDailySession,makeMissedRetake,restoreSession,resumeStudySession,finalizeSession,stepLessonReview,canRetry} from './session.js';
 import {captureCheckpoint,prepareCheckpoint} from './course-checkpoint.js';
 import {showCheckpointDialog} from './checkpoint-dialog.js';
+import {captureTrainingSnapshot} from './training-snapshot.js';
 import {typeMatrix, lessonTypeChart} from './type-chart.js';
 import {createEraTrainer, restoreEraTrainer, updateEraTrainer, renderEraTrainer} from './era-trainer-view.js';
 import { typeSymbolBadge, typeText } from './type-text.js';
@@ -625,7 +626,6 @@ function chartLessonReturn() {
   return `<div class="chart-lesson-return"><div><small>Ground Zero · ${position}</small><strong>${lesson?.title ?? 'Graduation'}</strong></div><button class="secondary" data-nav="${session ? 'practice' : 'learn'}">Return to Ground Zero ${icon('arrow')}</button></div>`;
 }
 
-const ERA_TRAINER_KEY = 'type-dojo-era-trainer-v1';
 let eraTrainer = null;
 function currentEraTrainer() {
   if (!eraTrainer) {
@@ -707,17 +707,39 @@ function openCheckpoint() {
     dialog,
     current,
     hasActiveQuiz: !!session && !session.finalized,
+    revision: () => localStorage.getItem(STORAGE_KEY),
     preview: checkpoint => prepareCheckpoint(state, checkpoint),
+    fullSnapshot() {
+      syncProgress();
+      const drill = (eraTrainer || view === 'generations' || sessionStorage.getItem(ERA_TRAINER_KEY))
+        ? currentEraTrainer() : null;
+      return captureTrainingSnapshot({state, session, lessonId, view, eraTrainer:drill});
+    },
     restore(checkpoint, closeDialog) {
       // A second tab may have earned another chapter while the preview was open.
       syncProgress();
-      const restored = prepareCheckpoint(state, checkpoint);
+      const full = checkpoint.version === 2;
+      const restored = full ? checkpoint : prepareCheckpoint(state, checkpoint);
       saveCheckpoint(localStorage, sessionStorage, restored);
       closeDialog();
       storageOK = true;
       state = restored.state;
       session = restored.session;
-      if (session) {
+      if (full) {
+        eraTrainer = restored.eraTrainer;
+        resetBackup = null;
+        lessonId = restored.lessonId;
+        view = restored.view;
+        location.hash = view;
+        if (view === 'practice' && session && session.reviewIndex == null) {
+          if (session.hint && !session.answered && session.index < session.questions.length) renderQuizResponse('.hint-box');
+          else renderQuizStep();
+        }
+        else {
+          render('main h1');
+          window.scrollTo(0,0);
+        }
+      } else if (session) {
         lessonId = restored.lessonId;
         view = 'practice';
         location.hash = view;

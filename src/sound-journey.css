@@ -77,7 +77,11 @@
 .checkpoint-copy { flex-shrink: 0; padding: 8px 10px; }
 .checkpoint-dialog .checkpoint-place, .checkpoint-dialog #checkpoint-help { margin: 4px 0 8px; }
 .checkpoint-form .primary { margin-top: 10px; }
-.checkpoint-dialog .checkpoint-scope { margin: 16px 0 0; font-size: 12px; }
+.checkpoint-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.checkpoint-kinds button { padding: 7px 10px; }
+.checkpoint-kinds [aria-pressed="true"] { background: #dfecd5; border-color: #809e70; color: #334f36; }
+.checkpoint-dialog .checkpoint-scope { margin: 7px 0 12px; font-size: 13px; }
+.checkpoint-dialog .checkpoint-impact:empty { display: none; }
 .checkpoint-dialog .checkpoint-destination { color: #244d45; font-weight: 650; }
 .checkpoint-dialog [role="alert"] { color: #913d2d; }
 .checkpoint-dialog .modal-body p:empty { margin: 0; }
