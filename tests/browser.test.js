@@ -1,6 +1,7 @@
 import {runLearningBackBrowserTests} from './learning-back-browser.js';
 import {runCheckpointBrowserChecks} from './checkpoint-browser.js';
 import {runLessonChartChecks} from './lesson-charts-browser.js';
+import {runEraTrainerChecks} from './era-trainer-browser.js';
 import {runResultReviewChecks} from './result-review-browser.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -107,6 +108,7 @@ try{
   });
   await runCheckpointBrowserChecks(run,base);
   await runLessonChartChecks(run,base);
+  await runEraTrainerChecks(run,base);
   await runLearningBackBrowserTests(run,base);
   await runResultReviewChecks(run,base);
   await runNavigationBrowserChecks(run,base);

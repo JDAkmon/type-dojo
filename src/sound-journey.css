@@ -40,6 +40,16 @@
   font-weight: 650;
 }
 .save-menu-button:hover { background: #edf3e2; }
+.game-rules-picker { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.game-rules-picker > a { color: #45614b; font-size: 11px; line-height: 18px; text-underline-offset: 2px; white-space: nowrap; }
+.game-rules-picker > a[aria-current="page"] { font-weight: 700; }
+@media (min-width: 601px) and (max-width: 760px) {
+  .game-rules-picker > #era { max-width: 8rem; }
+}
+@media (max-width: 600px) {
+  .game-rules-picker { flex: 1; }
+  .game-rules-picker > #era { width: 100%; }
+}
 .checkpoint-dialog { max-width: 470px; color: #334b43; }
 .checkpoint-dialog h2 { margin: 0 28px 12px 0; }
 .checkpoint-dialog .modal-body p { color: #506456; }
@@ -76,6 +86,7 @@
   .topbar .breadcrumb { display: none; }
   .topbar { height: auto; padding-block: 7px; }
   .topbar-right { display: grid; grid-template-columns: 1fr 1fr auto; }
+  .game-rules-picker { grid-column: 1 / 3; }
   .topbar-right #era { grid-column: 1 / 3; max-width: none; width: 100%; }
   .topbar-right .sound-control-group { justify-self: end; }
   .topbar-right .motion-control { grid-column: 3; grid-row: 2; justify-self: end; }

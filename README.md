@@ -43,6 +43,7 @@ The app has no dependencies and makes no external requests. Everything works wit
 - **Type Hero badge:** get 16 of 20 challenge questions correct without hints (80%) to earn a badge for that era. Best score and attempt history persist across refreshes and backups; a later lower score does not revoke an earned badge. The badge is a challenge milestone, separate from full chart mastery.
 - **Type library:** browse all available types, see offensive and defensive matchups separately, and use story-based mnemonics.
 - **Matchup chart:** complete interactive chart plus a dual-type calculator. Rows attack; columns defend.
+- **Compare generations** beside the game-generation selector opens the generation differences trainer. Compare any two of the three charts, swap their order, or take a short drill on the matchups that changed. Each question names the era to use. The drill keeps its place in the current tab and scores separately from your main training.
 - **My progress:** XP, accuracy, mastery, explored cells, training days, and personal review queue. Export/import JSON backups, or reset one era.
 
 ## A Pokémon adventure
