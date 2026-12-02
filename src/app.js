@@ -5,10 +5,10 @@ import {captureCheckpoint,prepareCheckpoint} from './course-checkpoint.js';
 import {showCheckpointDialog} from './checkpoint-dialog.js';
 import {typeMatrix, lessonTypeChart} from './type-chart.js';
 import {createEraTrainer, restoreEraTrainer, updateEraTrainer, renderEraTrainer} from './era-trainer-view.js';
-import { typeText } from './type-text.js';
+import { typeSymbolBadge, typeText } from './type-text.js';
 import { recallClue } from './clues.js';
 import { mountAdPlacement } from './ads.js';
-import { buildMoveSession,recordMoveChoice,evaluateMoveChoice,mistakeExplanation,otherChartResults,eraCorrection } from './battles.js';
+import { buildMoveSession,recordMoveChoice,evaluateMoveChoice,mistakeExplanation,otherChartResults,matchupHistory } from './battles.js';
 import { matchupKey } from './matchup.js';
 import { createSoundPlayer } from './sound.js';
 import { moveExample } from './move-examples.js';
@@ -21,6 +21,10 @@ const icon=(name,cls='')=>`<svg class="icon ${cls}" viewBox="0 0 24 24" fill="no
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const typeIcon=(t,era=state.era)=>{const p=byId(moveExample(t,era)?.pokemonId)||representative(t,era);return `<span class="type-sprite-frame" aria-hidden="true"><img class="type-sprite" src="${spriteUrl(p,false)}" alt="" width="48" height="48" draggable="false"></span>`;};
 const badge=(t,big=false,era=state.era)=>`<span class="type-badge ${big?'large':''}" style="--type:${COLORS[t]}">${typeIcon(t,era)}${t}</span>`;
+function pokemonTypeBadges(types, large = false) {
+  if (types.length === 1) return badge(types[0], large);
+  return types.map(type => typeSymbolBadge(type, large)).join(' ');
+}
 const orb=t=>`<span class="type-orb" style="--type:${COLORS[t]}">${typeIcon(t)}</span>`;
 
 const updateAdPlacement=mountAdPlacement(document,window);
@@ -43,9 +47,9 @@ const animationEnabled=()=>settings.motion&&!motionPreference.matches;
 function saveSettings(){try{localStorage.setItem('type-dojo-settings-v1',JSON.stringify(settings));}catch{toast('Your preferences apply for this visit; this browser could not save them.');}}
 function sprite(p,cls='',alt=null){p=typeof p==='number'?byId(p):p;if(!p)return '';return `<img class="pokemon-sprite ${animationEnabled()?'animated':'still'} ${cls}" src="${spriteUrl(p,animationEnabled())}" width="96" height="96" alt="${esc(alt===null?p.name:alt)}" draggable="false">`;}
 function buddyPicker(){return `<div class="buddy-picker"><span>CHOOSE YOUR STUDY BUDDY</span><div>${BUDDIES.map(id=>`<button class="buddy-choice ${settings.buddy===id?'chosen':''}" data-buddy="${id}" aria-label="Choose ${byId(id).name} as your study buddy" aria-pressed="${settings.buddy===id}">${sprite(id,'','')}<span>${byId(id).name}</span>${settings.buddy===id?icon('check'):''}</button>`).join('')}</div></div>`;}
-function typeCast(types,cls=''){return `<div class="pokemon-cast ${cls}">${types.filter(t=>typesFor(state.era).includes(t)).map(t=>{const p=representative(t,state.era);return `<div class="cast-member" style="--type:${COLORS[t]}">${sprite(p,'','')}<span>${p.name}</span><div class="cast-types">${pokemonTypes(p,state.era).map(actual=>badge(actual)).join(' ')}</div></div>`;}).join('')}</div>`;}
-function battleActor(types,attacking=false,pokemonId=null){const p=pokemonId?byId(pokemonId):attacking?(byId(moveExample(types[0],state.era)?.pokemonId)||representative(types[0],state.era)):pokemonForTypes(types,state.era);return `<div class="battle-actor ${attacking?'attacker':'defender'}" style="--type:${COLORS[types[0]]}"><span class="battle-platform"></span>${p?sprite(p,'',''):`<div class="target-dummy"><span class="dummy-ball"></span><div>${types.map(orb).join('')}</div></div>`}<span class="actor-name">${p?p.name:'Practice target'}</span></div>`;}
-function typeSpotlight(type){const p=representative(type,state.era);return `<div class="pokemon-spotlight" style="--type:${COLORS[type]}"><div class="spotlight-sprite">${sprite(p,'','')}</div><div><span class="eyebrow">MEET THE TYPE</span><h3>${p.name}</h3><p>A familiar face for ${typeText(type)}. ${pokemonTypes(p,state.era).length>1?'This Pokémon has two types—both matter in a real battle.':'A single-type example to make the matchup stick.'}</p><div>${pokemonTypes(p,state.era).map(t=>badge(t)).join(' ')}</div></div><span class="dex-number">#${String(p.id).padStart(3,'0')}</span></div>`;}
+function typeCast(types,cls=''){return `<div class="pokemon-cast ${cls}">${types.filter(t=>typesFor(state.era).includes(t)).map(t=>{const p=representative(t,state.era);return `<div class="cast-member" style="--type:${COLORS[t]}">${sprite(p,'','')}<span>${p.name}</span><div class="cast-types">${pokemonTypeBadges(pokemonTypes(p,state.era))}</div></div>`;}).join('')}</div>`;}
+function battleActor(types,attacking=false,pokemonId=null){const p=pokemonId?byId(pokemonId):attacking?(byId(moveExample(types[0],state.era)?.pokemonId)||representative(types[0],state.era)):pokemonForTypes(types,state.era);return `<div class="battle-actor ${attacking?'attacker':'defender'}" style="--type:${COLORS[types[0]]}"><span class="battle-platform"></span>${p?sprite(p,'',''):`<div class="target-dummy"><span class="dummy-ball"></span></div>`}<span class="actor-name">${p?p.name:'Practice target'}</span></div>`;}
+function typeSpotlight(type){const p=representative(type,state.era);return `<div class="pokemon-spotlight" style="--type:${COLORS[type]}"><div class="spotlight-sprite">${sprite(p,'','')}</div><div><span class="eyebrow">MEET THE TYPE</span><h3>${p.name}</h3><p>A familiar face for ${typeText(type)}. ${pokemonTypes(p,state.era).length>1?'This Pokémon has two types—both matter in a real battle.':'A single-type example to make the matchup stick.'}</p><div>${pokemonTypeBadges(pokemonTypes(p,state.era))}</div></div><span class="dex-number">#${String(p.id).padStart(3,'0')}</span></div>`;}
 
 let storageOK=true,state=freshState(),unreadableRaw=null;
 try {state=loadProgress(localStorage);} catch {storageOK=false;try{unreadableRaw=localStorage.getItem(STORAGE_KEY);}catch{}}
@@ -270,6 +274,7 @@ function lessonReviewView() {
       <div class="feedback ${answer.correct?'good':'bad'}">
         <b>${answer.correct?'Correct on the first answer':'Missed on the first answer'}${answer.assisted?' · Hint used':''}</b>
         <p>${explanation}</p>
+        ${eraNote(matchupHistory(question, session.era, answer.value))}
       </div>
       <div class="result-actions">
         ${index > 0 ? previousQuestionButton() : ''}
@@ -371,7 +376,7 @@ function quizActions(previous, nextLabel, tryAgain = false) {
   return `<div class="quiz-actions">${previous}${retry}${nextLabel ? `<button class="primary" data-action="next"${description}>${nextLabel} ${icon('arrow')}</button>` : ''}</div>`;
 }
 
-function resultReviewRow(question, answer, moves, era) {
+function resultReviewRow(question, answer, moves, history) {
   const selected = moves ? question.moves[answer.moveIndex] : null;
   const attack = selected ? `${esc(selected.move)} ${badge(selected.type)}` : badge(question.a);
   let correction = '';
@@ -379,10 +384,9 @@ function resultReviewRow(question, answer, moves, era) {
     const best = moves ? question.moves.filter(move => move.value === question.value).map(move => esc(move.move)).join(' or ') : '';
     correction = `<span>${moves ? 'Best choice' : 'Correct answer'} · <b>${best ? best+' · ' : ''}${multiplier(question.value)}</b></span>`;
   }
-  const history = !moves && !answer.correct ? eraCorrection(question, answer.value, era) : '';
   return `<div class="review-row"><span class="answer-dot ${answer.correct?'good':'bad'}">${icon(answer.correct?'check':'close')}</span>
-    <span class="review-matchup">${attack} ${icon('arrow')} ${question.ds.map(type => badge(type)).join(' ')}</span>
-    <div class="review-values"><span>${answer.correct?'Correct':'First answer'} · <b>${multiplier(answer.value)}</b>${answer.assisted?' · Hint used':''}</span>${correction}${history ? `<span>${esc(history)}</span>` : ''}</div>
+    <span class="review-matchup">${attack} ${icon('arrow')} ${pokemonTypeBadges(question.ds)}</span>
+    <div class="review-values"><span>${answer.correct?'Correct':'First answer'} · <b>${multiplier(answer.value)}</b>${answer.assisted?' · Hint used':''}</span>${correction}${eraNote(history)}</div>
   </div>`;
 }
 
@@ -410,6 +414,9 @@ function resultView(round) {
   const lesson = round.lesson && LESSONS.find(item => item.id === round.lesson);
   const challenge = round.mode === 'challenge';
   const moves = round.mode === 'moves';
+  const history = round.questions.map((q, i) => matchupHistory(q, round.era,
+    moves ? round.answers[i].moveIndex : round.answers[i].value));
+  const comparison = history.find(Boolean);
   const required = challenge ? CHALLENGE_PASS : Math.ceil(total * .75);
   const passed = unaided >= required;
   let title = lesson ? esc(lesson.title)+(passed?' · Lesson complete':' · Quiz results') : 'Round complete';
@@ -436,8 +443,8 @@ function resultView(round) {
       <h2>${title}</h2>
       <p><b>${correct} / ${total}</b> ${moves?'best move choices':'correct · '+unaided+' without hints'}</p>
       ${notice}${challenge?challengeResult(passed):round.mode==='daily'?dailyResult(round.dailyDay):''}
-      <div class="result-actions">${actions}${lesson?previousQuestionButton():''}<button class="secondary" data-nav="progress">See my progress</button>${studyButton(studiedMatchups(round.era, bucket()).length, 'secondary', 'Practice my tricky types')}</div>
-      <div class="answer-review">${round.questions.map((q,i) => resultReviewRow(q, round.answers[i], moves, round.era)).join('')}</div>
+      <div class="result-actions">${actions}${lesson?previousQuestionButton():''}${comparison ? generationPracticeLink(comparison.compareEra) : ''}<button class="secondary" data-nav="progress">See my progress</button>${studyButton(studiedMatchups(round.era, bucket()).length, 'secondary', 'Practice my tricky types')}</div>
+      <div class="answer-review">${round.questions.map((q,i) => resultReviewRow(q, round.answers[i], moves, history[i])).join('')}</div>
     </section>`;
 }
 
@@ -454,7 +461,7 @@ return `${questionHeader(label)}<section class="battle-panel">
   <div class="battle-scene${x.answers[x.index]?.correct?' battle-success':''}"><span class="battle-scene-label">TYPE DOJO · TRAINING BATTLE</span>
     <div class="battle-types"><div><span class="small eyebrow">ATTACKING POKÉMON</span>${battleActor([q.a],true)}<b class="battle-move-name">${move?esc(move.move):'Dragon chart practice'}</b>${badge(q.a,true)}</div>
       <span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span>
-      <div><span class="small eyebrow">${defending?'YOUR POKÉMON':'DEFENDING TARGET'}</span>${battleActor(q.ds)}<span class="battle-move-name battle-target-label">Defending types</span><div>${q.ds.map(t=>badge(t,true)).join(' ')}</div></div>
+      <div><span class="small eyebrow">${defending?'YOUR POKÉMON':'DEFENDING TARGET'}</span>${battleActor(q.ds)}<span class="battle-move-name battle-target-label">Defending types</span><div>${pokemonTypeBadges(q.ds,true)}</div></div>
     </div>${x.answers[x.index]?.correct?correctStamp:''}
   </div>${moveInfo(move)}<div class="question-turn">${questionTurn(q)}</div></section>`;
 }
@@ -488,6 +495,10 @@ function memoryFeedback(q, attack, correct = false) {
   return `<p>${correct ? '' : '<strong>Memory hook</strong> · '}${memories}</p>${factors}`;
 }
 
+function eraNote(history) {
+  return history ? `<span class="era-note"><strong>Generation note</strong> · ${esc(history.text)}</span>` : '';
+}
+
 function questionFeedback(q, choice, retry) {
   const moves = session.mode === 'moves';
   const selected = moves ? q.moves[choice] : null;
@@ -505,17 +516,13 @@ function questionFeedback(q, choice, retry) {
         <div><span>${moves?'Best move':'Correct answer'}</span><b>${expected}</b><span>${LABELS[q.value]}</span></div>
       </div>`;
   const notes = [];
-  if (!moves && !correct) {
-    const correction = eraCorrection(q, choice, session.era);
-    if (correction) notes.push(correction);
-  }
   if (retry) notes.push(session.originalRound
     ? 'The retake summary uses your first choice on this question.'
     : 'This retry is unscored. Your first answer counts toward your score.');
   if (!retry && session.hint) notes.push('Hint used · Assisted practice.');
   if (winners.length>1) notes.push(`Also correct: ${winners.filter(m=>m!==best).map(m=>esc(m.move)).join(', ')}.`);
   return `<div class="feedback ${correct?'good':'bad'}" role="status">${verdict}
-    ${memoryFeedback(q,attack,correct)}${notes.length?`<small>${notes.join(' ')}</small>`:''}</div>`;
+    ${memoryFeedback(q,attack,correct)}${eraNote(matchupHistory(q, session.era, choice))}${notes.length?`<small>${notes.join(' ')}</small>`:''}</div>`;
 }
 
 function questionRules(q) {
@@ -540,7 +547,7 @@ function questionTurn(q) {
       ${options()}</div>
       <details class="retry-explanation"${x.retry.explanationOpen?' open':''}><summary>Read the explanation</summary>
         <b>${best?esc(best.move)+' · ':''}${multiplier(q.value)} · ${LABELS[q.value]}</b>
-        ${memoryFeedback(q,best?.type ?? q.a)}</details>
+        ${memoryFeedback(q,best?.type ?? q.a)}${eraNote(matchupHistory(q, x.era, moves ? first.moveIndex : first.value))}</details>
       ${quizActions(previous,next)}`;
   }
 
@@ -575,14 +582,14 @@ function moveCaption(q) {
   const index = session.retry ? session.retry.choice : session.answers[session.index]?.moveIndex;
   const selected = index == null ? null : q.moves[index];
   const types = selected ? [selected.type] : pokemonTypes(byId(q.pokemonId),state.era);
-  return `<b class="battle-move-name">${selected?esc(selected.move):'Choose your move'}</b><div>${types.map(t=>badge(t,true)).join(' ')}</div>`;
+  return `<b class="battle-move-name">${selected?esc(selected.move):'Choose your move'}</b><div>${pokemonTypeBadges(types,true)}</div>`;
 }
 
 function moveBattleView(){
   const q = session.questions[session.index], partner = byId(q.pokemonId);
   return `${questionHeader('PICK THE MOVE')}
     <section class="battle-panel move-choice-panel"><div class="eyebrow">THINK LIKE A TRAINER</div><h1>Which move has the best type advantage?</h1><p>Choose a move for <strong>${esc(partner.name)}</strong> using its type multiplier.</p>
-    <div class="battle-scene${session.answers[session.index]?.correct?' battle-success':''}"><span class="battle-scene-label">${esc(q.game)} · TRAINING BATTLE</span><div class="battle-types"><div><span class="small eyebrow">YOUR ATTACKER</span>${battleActor(pokemonTypes(partner,state.era),true,partner.id)}<div class="move-caption">${moveCaption(q)}</div></div><span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span><div><span class="small eyebrow">DEFENDING TARGET</span>${battleActor(q.ds,false,q.targetId)}<span class="battle-move-name battle-target-label">Defending types</span><div>${q.ds.map(t=>badge(t,true)).join(' ')}</div></div></div></div>
+    <div class="battle-scene${session.answers[session.index]?.correct?' battle-success':''}"><span class="battle-scene-label">${esc(q.game)} · TRAINING BATTLE</span><div class="battle-types"><div><span class="small eyebrow">YOUR ATTACKER</span>${battleActor(pokemonTypes(partner,state.era),true,partner.id)}<div class="move-caption">${moveCaption(q)}</div></div><span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span><div><span class="small eyebrow">DEFENDING TARGET</span>${battleActor(q.ds,false,q.targetId)}<span class="battle-move-name battle-target-label">Defending types</span><div>${pokemonTypeBadges(q.ds,true)}</div></div></div></div>
     <div class="question-turn">${questionTurn(q)}</div></section>`;
 }
 function moveInfo(move){
@@ -607,20 +614,34 @@ function chartLessonReturn() {
 
 const ERA_TRAINER_KEY = 'type-dojo-era-trainer-v1';
 let eraTrainer = null;
-function generations() {
+function currentEraTrainer() {
   if (!eraTrainer) {
     const from = state.era === '1' ? '1' : '2';
     try { eraTrainer = restoreEraTrainer(JSON.parse(sessionStorage.getItem(ERA_TRAINER_KEY)), from); }
     catch { eraTrainer = createEraTrainer(from); }
   }
-  return chartLessonReturn() + renderEraTrainer(eraTrainer, {badge, heading});
+  return eraTrainer;
+}
+
+function generations() {
+  return chartLessonReturn() + renderEraTrainer(currentEraTrainer(), {badge, heading});
+}
+
+function generationPracticeLink(compareEra) {
+  const {round} = currentEraTrainer();
+  const resume = round && round.index < round.order.length;
+  return `<a class="secondary" href="#generations" data-nav="generations" ${resume ? '' : `data-compare-era="${compareEra}"`}>${resume ? 'Resume generation drill' : 'Practice generation differences'}</a>`;
+}
+
+function saveEraTrainer(next) {
+  eraTrainer = next;
+  try { sessionStorage.setItem(ERA_TRAINER_KEY, JSON.stringify(next)); } catch {}
 }
 
 function changeEraTrainer(action, value) {
   const next = updateEraTrainer(eraTrainer, action, value);
   if (next === eraTrainer) return;
-  eraTrainer = next;
-  try { sessionStorage.setItem(ERA_TRAINER_KEY, JSON.stringify(eraTrainer)); } catch {}
+  saveEraTrainer(next);
   const focus = {
     from:'[data-era-side="from"]', to:'[data-era-side="to"]',
     swap:'[data-era-action="swap"]', compare:'[data-era-action="start"]',
@@ -632,6 +653,11 @@ function changeEraTrainer(action, value) {
 }
 
 document.addEventListener('click', event => {
+  const comparison = event.target.closest('[data-compare-era]');
+  if (comparison && session?.finalized) {
+    const [from, to] = [session.era, comparison.dataset.compareEra].sort((a,b) => Number(a) - Number(b));
+    saveEraTrainer({from, to, round:null});
+  }
   const button = event.target.closest('[data-era-action]');
   if (view === 'generations' && button) changeEraTrainer(button.dataset.eraAction, button.dataset.value);
 });
@@ -642,7 +668,7 @@ document.addEventListener('change', event => {
 function chart(){const ts=typesFor(state.era);return `<div class="chart-page">${heading('THE WHOLE PICTURE, ONE CELL AT A TIME','Matchup chart','Find the attacking move on the left and the defending type across the top. Scroll the chart to see more types. Select a multiplier for its memory hook.')}${chartLessonReturn()}<div class="chart-legend">${[2,1,.5,0].map(n=>`<span><i class="effect-${n===.5?'half':n}">${multiplier(n)}</i>${LABELS[n]}</span>`).join('')}</div>${typeMatrix(ts, ts, state.era, {badge, typeIcon})}<section class="calculator"><div><span class="eyebrow">TWO TYPES, ONE ANSWER</span><h3>Try a dual-type matchup</h3><p>Multiply both defending types. An immunity always makes the total zero.</p></div><div class="calculator-controls"><label>Attacking move<select id="calc-attack">${typeOptions(ts,'Rock')}</select></label><span>${icon('arrow')}</span><label>Defender type 1<select id="calc-one">${typeOptions(ts,'Fire')}</select></label><span>+</span><label>Defender type 2<select id="calc-two"><option value="">None</option>${typeOptions(ts,'Flying')}</select></label></div><div id="calc-result" aria-live="polite"></div></section><div class="notice">${typeText(ERAS[state.era].description)}</div></div>`;}
 const typeOptions=(ts,selected)=>ts.map(t=>`<option ${t===selected?'selected':''}>${t}</option>`).join('');
 function calc(){const a=document.querySelector('#calc-attack')?.value,d=document.querySelector('#calc-one')?.value,e=document.querySelector('#calc-two')?.value;if(!a)return;const el=document.querySelector('#calc-result');if(d===e){el.innerHTML='<p class="muted">Choose two different types. A Pokémon cannot have the same type twice.</p>';return;}const value=dualEffectiveness(a,e?[d,e]:[d],state.era);el.innerHTML=`<b>${multiplier(value)} ${LABELS[value]}</b><span>${multiplier(effectiveness(a,d,state.era))}${e?' × '+multiplier(effectiveness(a,e,state.era)):''} = ${multiplier(value)}</span>`;}
-function progress(){const s=stats(bucket(),state.era),entries=Object.keys(bucket().records).map(key=>{const [a,def]=key.split('>'),ds=def.split('+');return {a,ds,key,value:dualEffectiveness(a,ds,state.era)};}),filtered=entries.filter(p=>libraryFilter==='all'||libraryFilter==='mastered'&&mastered(bucket().records[p.key])||libraryFilter==='review'&&due(bucket().records[p.key])||libraryFilter==='learning'&&!mastered(bucket().records[p.key]));return `${heading('YOUR EFFORT, MADE VISIBLE','Look how far you’ve come.','Progress belongs to this game era. Switch generations to see that chart’s own learning history.',`<button class="primary" data-mode="review">Review my matchups ${icon('arrow')}</button>`)}<section class="metrics">${metric('Matchups mastered',`${s.mastered}<span> / ${s.total}</span>`,`${s.seen} explored · ${s.total-s.seen} still to discover`,'target')}${metric('Practice accuracy',s.attempted?`${s.accuracy}<span>%</span>`:'—',`${s.attempted} total answers`,'bolt')}${metric('Review queue',s.due,'Mistakes and spaced refreshers','clock')}${metric('Training XP',s.xp,'Correct: 10 · Hint: 4 · Mistake: 2','trophy')}</section><div class="battle-score"><b>Move-choice battles</b><span>${bucket().battles.correct} / ${bucket().battles.attempts} best choices</span><small>Battle decisions earn XP. Multiplier mastery is earned in matchup practice.</small></div><div class="progress-info"><h3>Understanding your progress</h3><p>A matchup is mastered after three consecutive correct answers without a hint, including a successful recall at least 12 hours after the previous answer once two are correct. Misses or hints reset the streak and recall requirement. Mastery earned before this update is kept. Reviews return after 1 minute, 10 minutes, 1 day, 3 days, then 7 days. Dual-type practice earns XP and has its own answer history; the mastery total counts the ${s.total} single-type cells.</p></div><div class="section-heading"><h2>Your matchup notebook</h2><label class="filter-label">Show<select id="progress-filter"><option value="all" ${libraryFilter==='all'?'selected':''}>All explored</option><option value="review" ${libraryFilter==='review'?'selected':''}>Ready for review</option><option value="learning" ${libraryFilter==='learning'?'selected':''}>Still learning</option><option value="mastered" ${libraryFilter==='mastered'?'selected':''}>Mastered</option></select></label></div>${filtered.length?`<div class="notebook"><table><thead><tr><th>Attacking move → Defender</th><th>Damage</th><th>Correct / Tried</th><th>Unaided streak</th><th>Status</th></tr></thead><tbody>${filtered.sort((a,b)=>Number(due(bucket().records[b.key]))-Number(due(bucket().records[a.key]))).map(p=>{const r=bucket().records[p.key];return `<tr><td><button class="pair-link" data-pair="${p.key}">${badge(p.a)}${icon('arrow')}${p.ds.map(t=>badge(t)).join(' ')}</button></td><td>${multiplier(p.value)}</td><td>${r.attempts?r.correct+' / '+r.attempts:'Battle retry'}</td><td>${r.streak} / 3${r.streak>=3&&!r.retained?'<small class="recall-note">Later recall needed</small>':''}</td><td><span class="status ${mastered(r)?'mastered':due(r)?'due':'learning'}">${mastered(r)?'Mastered':due(r)?'Review ready':'Learning'}</span></td></tr>`;}).join('')}</tbody></table></div>`:`<div class="empty-state">${sprite(133,'empty-pokemon','')}<h3>${s.seen?'No matchups in this view yet.':'A fresh notebook, a fresh start.'}</h3><p>${s.seen?'Try another filter or keep practicing.':'Your first practice session will fill this space with what you’ve learned.'}</p><button class="primary" data-mode="attack">Start practicing ${icon('arrow')}</button></div>`}<section class="backup-panel"><div><h3>Keep your adventure safe</h3><p>Your progress stays in this browser. Export a backup to move devices or keep a copy.</p></div><button class="secondary" data-action="import">${icon('upload')} Import backup</button><button class="secondary" data-action="export">${icon('download')} Export backup</button><button class="text-button danger" data-action="reset">Reset this era</button>${resetBackup?'<button class="text-button" data-action="undo-reset">Undo last reset</button>':''}</section>`;}
+function progress(){const s=stats(bucket(),state.era),entries=Object.keys(bucket().records).map(key=>{const [a,def]=key.split('>'),ds=def.split('+');return {a,ds,key,value:dualEffectiveness(a,ds,state.era)};}),filtered=entries.filter(p=>libraryFilter==='all'||libraryFilter==='mastered'&&mastered(bucket().records[p.key])||libraryFilter==='review'&&due(bucket().records[p.key])||libraryFilter==='learning'&&!mastered(bucket().records[p.key]));return `${heading('YOUR EFFORT, MADE VISIBLE','Look how far you’ve come.','Progress belongs to this game era. Switch generations to see that chart’s own learning history.',`<button class="primary" data-mode="review">Review my matchups ${icon('arrow')}</button>`)}<section class="metrics">${metric('Matchups mastered',`${s.mastered}<span> / ${s.total}</span>`,`${s.seen} explored · ${s.total-s.seen} still to discover`,'target')}${metric('Practice accuracy',s.attempted?`${s.accuracy}<span>%</span>`:'—',`${s.attempted} total answers`,'bolt')}${metric('Review queue',s.due,'Mistakes and spaced refreshers','clock')}${metric('Training XP',s.xp,'Correct: 10 · Hint: 4 · Mistake: 2','trophy')}</section><div class="battle-score"><b>Move-choice battles</b><span>${bucket().battles.correct} / ${bucket().battles.attempts} best choices</span><small>Battle decisions earn XP. Multiplier mastery is earned in matchup practice.</small></div><div class="progress-info"><h3>Understanding your progress</h3><p>A matchup is mastered after three consecutive correct answers without a hint, including a successful recall at least 12 hours after the previous answer once two are correct. Misses or hints reset the streak and recall requirement. Mastery earned before this update is kept. Reviews return after 1 minute, 10 minutes, 1 day, 3 days, then 7 days. Dual-type practice earns XP and has its own answer history; the mastery total counts the ${s.total} single-type cells.</p></div><div class="section-heading"><h2>Your matchup notebook</h2><label class="filter-label">Show<select id="progress-filter"><option value="all" ${libraryFilter==='all'?'selected':''}>All explored</option><option value="review" ${libraryFilter==='review'?'selected':''}>Ready for review</option><option value="learning" ${libraryFilter==='learning'?'selected':''}>Still learning</option><option value="mastered" ${libraryFilter==='mastered'?'selected':''}>Mastered</option></select></label></div>${filtered.length?`<div class="notebook"><table><thead><tr><th>Attacking move → Defender</th><th>Damage</th><th>Correct / Tried</th><th>Unaided streak</th><th>Status</th></tr></thead><tbody>${filtered.sort((a,b)=>Number(due(bucket().records[b.key]))-Number(due(bucket().records[a.key]))).map(p=>{const r=bucket().records[p.key];return `<tr><td><button class="pair-link" data-pair="${p.key}">${badge(p.a)}${icon('arrow')}${pokemonTypeBadges(p.ds)}</button></td><td>${multiplier(p.value)}</td><td>${r.attempts?r.correct+' / '+r.attempts:'Battle retry'}</td><td>${r.streak} / 3${r.streak>=3&&!r.retained?'<small class="recall-note">Later recall needed</small>':''}</td><td><span class="status ${mastered(r)?'mastered':due(r)?'due':'learning'}">${mastered(r)?'Mastered':due(r)?'Review ready':'Learning'}</span></td></tr>`;}).join('')}</tbody></table></div>`:`<div class="empty-state">${sprite(133,'empty-pokemon','')}<h3>${s.seen?'No matchups in this view yet.':'A fresh notebook, a fresh start.'}</h3><p>${s.seen?'Try another filter or keep practicing.':'Your first practice session will fill this space with what you’ve learned.'}</p><button class="primary" data-mode="attack">Start practicing ${icon('arrow')}</button></div>`}<section class="backup-panel"><div><h3>Keep your adventure safe</h3><p>Your progress stays in this browser. Export a backup to move devices or keep a copy.</p></div><button class="secondary" data-action="import">${icon('upload')} Import backup</button><button class="secondary" data-action="export">${icon('download')} Export backup</button><button class="text-button danger" data-action="reset">Reset this era</button>${resetBackup?'<button class="text-button" data-action="undo-reset">Undo last reset</button>':''}</section>`;}
 function render(focusSelector=null){const activeId=document.activeElement?.id;persistSession();document.body.classList.toggle('sprites-paused',!animationEnabled());document.querySelector('#app').innerHTML=shell(({home,learn,practice,library,chart,generations,progress})[view]());document.querySelectorAll('.nav-item').forEach(a=>a.setAttribute('aria-label',a.querySelector('span').textContent));if(view==='chart')calc();updateAdPlacement(view);document.title=`${pageTitles[view]} · Type Dojo`;const focus=focusSelector?document.querySelector(focusSelector):activeId?document.getElementById(activeId):null;if(focus){if(!focus.matches('button,input,select,a,textarea'))focus.tabIndex=-1;focus.focus({preventScroll:true});}}
 function dialog(title,body,actions=[{label:'Got it',value:true}],onDone=()=>{}){document.querySelector('dialog')?.remove();const d=document.createElement('dialog');d.className='modal';d.setAttribute('aria-labelledby','dialog-title');d.innerHTML=`<button class="modal-close text-button" aria-label="Close dialog">${icon('close')}</button><h2 id="dialog-title">${esc(title)}</h2><div class="modal-body">${body}</div><div class="modal-actions">${actions.map((a,i)=>`<button class="${i===actions.length-1?'primary':'secondary'}" data-dialog-index="${i}">${esc(a.label)}</button>`).join('')}</div>`;document.body.append(d);d.showModal();d.addEventListener('click',e=>{const b=e.target.closest('[data-dialog-index]');if(b){const value=actions[Number(b.dataset.dialogIndex)].value;d.close();onDone(value,d);}else if(e.target.closest('.modal-close'))d.close();});d.addEventListener('close',()=>d.remove());return d;}
 
@@ -797,7 +823,7 @@ function openLesson(nextLesson) {
   render('main h1');
   window.scrollTo(0,0);
 }
-function showPair(key){const [a,def]=key.split('>'),ds=def.split('+'),value=dualEffectiveness(a,ds,state.era);dialog(`${a} → ${ds.join(' / ')}`,`<div class="modal-matchup">${badge(a,true)}${icon('arrow')}${ds.map(d=>badge(d,true)).join(' ')}</div><div class="modal-damage">${multiplier(value)} <span>${LABELS[value]}</span></div><p>${ds.map(d=>typeText(mnemonic(a,d,state.era))).join(' ')}</p><p class="small muted">${ERAS[state.era].name}. This is an attacking move hitting a defending type.</p>`);}
+function showPair(key){const [a,def]=key.split('>'),ds=def.split('+'),value=dualEffectiveness(a,ds,state.era);dialog(`${a} → ${ds.join(' / ')}`,`<div class="modal-matchup">${badge(a,true)}${icon('arrow')}${pokemonTypeBadges(ds,true)}</div><div class="modal-damage">${multiplier(value)} <span>${LABELS[value]}</span></div><p>${ds.map(d=>typeText(mnemonic(a,d,state.era))).join(' ')}</p><p class="small muted">${ERAS[state.era].name}. This is an attacking move hitting a defending type.</p>`);}
 document.addEventListener('click',e=>{const chosen=e.target.closest('[data-buddy]');if(chosen){settings.buddy=Number(chosen.dataset.buddy);saveSettings();sounds.play('buddy');render(`[data-buddy="${settings.buddy}"]`);toast(`${buddy().name} joined your study team!`);return;}const nav=e.target.closest('[data-nav]');if(nav){e.preventDefault();navigate(nav.dataset.nav);return;}const mode=e.target.closest('[data-mode]');if(mode){startSession(mode.dataset.mode);return;}const lesson=e.target.closest('[data-lesson]');if(lesson){openLesson(lesson.dataset.lesson);return;}const type=e.target.closest('[data-type]');if(type){libraryType=type.dataset.type;document.querySelector('#type-list').innerHTML=typeList();document.querySelector('#type-detail').innerHTML=typeDetail();document.querySelector(`[data-type="${libraryType}"]`).focus({preventScroll:true});return;}const pair=e.target.closest('[data-pair]');if(pair){pair.focus({preventScroll:true});showPair(pair.dataset.pair);return;}const moveChoice=e.target.closest('[data-move]');if(moveChoice){submitMove(Number(moveChoice.dataset.move));return;}const answer=e.target.closest('[data-answer]');if(answer){submit(Number(answer.dataset.answer));return;}const action=e.target.closest('[data-action]')?.dataset.action;if(!action)return;
 if(action==='sound-toggle'){settings.sound=!soundOn();if(settings.sound&&settings.volume===0)settings.volume=25;sounds.configure({enabled:settings.sound,volume:settings.volume,battleEffects:settings.battleEffects});saveSettings();refreshSoundControl();if(settings.sound)sounds.play('tap');}
 if(action==='sound-settings')soundSettings();

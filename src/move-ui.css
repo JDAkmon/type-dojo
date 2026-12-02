@@ -4,6 +4,9 @@
 .type-badge{gap:7px}
 .type-badge.large .type-sprite-frame{width:30px;height:24px}
 .type-badge.large .type-sprite{width:58px;height:58px}
+.type-symbol-badge .type-word { display: inline-flex; align-items: center; gap: .35em; }
+.type-symbol-badge .type-text-emoji { width: 1.15em; height: 1.15em; margin: 0; }
+.type-symbol-badge.large .type-text-emoji { width: 1.45em; height: 1.45em; }
 .type-orb .type-sprite-frame{width:100%;height:100%}
 .type-orb .type-sprite{width:80px;height:80px}
 .type-select .type-orb .type-sprite{width:45px;height:45px}
@@ -50,6 +53,7 @@
   .type-badge.large .type-sprite{width:46px;height:46px}
   .battle-types{grid-template-columns:minmax(0,1fr) 27px minmax(0,1fr);gap:3px}
   .battle-types .type-badge{padding:5px 6px;font-size:9px;gap:4px}
+  .battle-types .type-symbol-badge { font-size: 11px; }
   .battle-types>div:last-child>div:last-child{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
   .battle-move-name{font-size:12px;line-height:20px;min-height:20px}
   .battle-target-label{font-size:9px}

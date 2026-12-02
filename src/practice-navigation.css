@@ -84,6 +84,18 @@
   text-align: right;
   font-size: 13px;
 }
+.era-note {
+  display: block;
+  margin-block: 7px 2px;
+  color: #425466;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.feedback .era-note, .retry-explanation .era-note {
+  border-inline-start: 3px solid #92aabd;
+  padding-inline-start: 10px;
+}
+.review-values .era-note { max-width: 38ch; }
 @media (max-width: 600px) {
   .answer-review .review-row { grid-template-columns: auto minmax(0, 1fr); }
   .review-values { grid-column: 2; text-align: left; }

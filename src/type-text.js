@@ -1,4 +1,4 @@
-import { TYPES } from './data.js';
+import { COLORS, TYPES } from './data.js';
 
 // Ground Zero is the course name. The other matches are formal type names.
 const words = TYPES.map(type => type === 'Ground' ? 'Ground(?!\\s+Zero\\b)' : type);
@@ -12,4 +12,8 @@ export function typeText(text) {
     const src = new URL(`${type.toLowerCase()}.svg`, emojiDirectory).href;
     return `<span class="type-word"><img class="type-text-emoji" src="${src}" width="16" height="16" alt="">${type}</span>`;
   });
+}
+
+export function typeSymbolBadge(type, large = false) {
+  return `<span class="type-badge type-symbol-badge${large ? ' large' : ''}" style="--type:${COLORS[type]}">${typeText(type)}</span>`;
 }

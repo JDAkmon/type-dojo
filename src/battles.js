@@ -44,28 +44,81 @@ export function recordMoveChoice(bucket,q,index,now=Date.now()){
   return answer;
 }
 
-// Only compare eras where every type in the question exists.
-export function otherChartResults(q, era) {
-  const results = [];
-  for (const other of Object.keys(ERAS)) {
-    if (other === era) continue;
-    const types = typesFor(other);
-    if (!types.includes(q.a) || !q.ds.every(type => types.includes(type))) continue;
-    const value = dualEffectiveness(q.a, q.ds, other);
-    if (value !== q.value) results.push({era:other, value});
-  }
-  return results;
+const chartEras = Object.keys(ERAS);
+const chartTypes = Object.fromEntries(chartEras.map(era => [era, typesFor(era)]));
+
+function comparableEras(attack, defenders) {
+  return chartEras.filter(era => [attack, ...defenders].every(type => chartTypes[era].includes(type)));
 }
 
-export function eraCorrection(q, choice, era) {
-  const matching = otherChartResults(q, era).filter(result => result.value === choice);
-  if (!matching.length) return '';
-  const eras = matching.map(result => ERAS[result.era].short).join(' and ');
-  return `Your ${multiplier(choice)} answer fits ${eras}. In ${ERAS[era].short}, ${q.a} → ${q.ds.join('/')} is ${multiplier(q.value)}.`;
+export function otherChartResults(q, era) {
+  return comparableEras(q.a, q.ds).filter(other => other !== era)
+    .map(other => ({era:other, value:dualEffectiveness(q.a, q.ds, other)}))
+    .filter(result => result.value !== q.value);
+}
+
+function changedRule(attack, defenders, eras, currentEra, choice) {
+  const groups = new Map();
+  for (const era of eras) {
+    const value = dualEffectiveness(attack, defenders, era);
+    if (!groups.has(value)) groups.set(value, []);
+    groups.get(value).push(era);
+  }
+  if (groups.size < 2) return null;
+  const current = dualEffectiveness(attack, defenders, currentEra);
+  const matchesOther = choice !== current && groups.has(choice);
+  const names = ids => ids.map(id => ERAS[id].short).join(' and ');
+  const values = [...groups].filter(([value]) => !matchesOther || value !== choice)
+    .map(([value, ids]) => `${multiplier(value)} in ${names(ids)}`);
+  const answer = matchesOther ? `Your ${multiplier(choice)} answer fits ${names(groups.get(choice))}. ` : '';
+  const compareEra = matchesOther ? groups.get(choice)[0] : eras.find(id => !groups.get(current).includes(id));
+  return {text:`${answer}${attack} → ${defenders.join('/')} deals ${values.join(' and ')}.`, compareEra};
+}
+
+// Compare the type labels in the question. A species or a move can have different typing in another game.
+export function matchupHistory(q, era, choice) {
+  const selected = q.moves?.[choice];
+  const attacks = new Set(selected ? [selected.type] : [q.a]);
+  if (selected && selected.value !== q.value) attacks.add(q.moves.find(move => move.value === q.value).type);
+  const notes = [];
+  let compareEra;
+  for (const attack of attacks) {
+    const eras = comparableEras(attack, q.ds);
+    const change = changedRule(attack, q.ds, eras, era, q.moves ? undefined : choice);
+    if (change) {
+      notes.push(change.text);
+      compareEra ??= change.compareEra;
+    }
+    if (q.ds.length !== 2) continue;
+    for (const defender of q.ds) {
+      const factors = eras.map(id => effectiveness(attack, defender, id))
+        .filter((value, i, values) => i === 0 || value !== values[i - 1]);
+      if (factors.length < 2) continue;
+      if (change) {
+        notes.push(`${attack} → ${defender} changed from ${factors.map(multiplier).join(' to ')}.`);
+      } else {
+        // An immunity can hide a changed factor while the combined multiplier stays zero.
+        const factor = changedRule(attack, [defender], eras, era);
+        const total = dualEffectiveness(attack, q.ds, era);
+        notes.push(`${factor.text} Against ${q.ds.join('/')}, the total stays ${multiplier(total)}.`);
+        compareEra ??= factor.compareEra;
+      }
+    }
+  }
+  const involved = new Set([...attacks, ...q.ds]);
+  for (let i = 1; i < chartEras.length; i++) {
+    const id = chartEras[i], previous = chartEras[i - 1];
+    const debuts = [...involved].filter(type => chartTypes[id].includes(type) && !chartTypes[previous].includes(type));
+    if (!debuts.length) continue;
+    const introduced = id === '2' ? 'Gen II' : 'Gen VI';
+    notes.push(`${debuts.join(' and ')} joined the chart in ${introduced}.`);
+    compareEra ??= previous;
+  }
+  return notes.length ? {text:notes.join(' '), compareEra} : null;
 }
 
 export function mistakeExplanation(q,selected,era){
-  const start=eraCorrection(q,selected,era) || `You chose ${multiplier(selected)}. This matchup is ${multiplier(q.value)}.`;
+  const start=`You chose ${multiplier(selected)}. This matchup is ${multiplier(q.value)}.`;
   if(q.ds.length===2){
     const factors=q.ds.map(d=>effectiveness(q.a,d,era));
     const matchups=q.ds.map((d,index)=>`${q.a} → ${d} is ${multiplier(factors[index])}`).join(', ');

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {BATTLE_SETS} from '../src/battle-data.js';
-import {buildMoveSession,recordMoveChoice,mistakeExplanation} from '../src/battles.js';
+import {buildMoveSession,recordMoveChoice,mistakeExplanation,matchupHistory} from '../src/battles.js';
 import {byId,availablePokemon,pokemonTypes} from '../src/pokemon.js';
 import {dualEffectiveness,typesFor} from '../src/data.js';
 import {freshState,validateState,mastered,buildStudySession,stats} from '../src/progress.js';
@@ -60,4 +60,55 @@ test('Immunity feedback distinguishes a single defender type from two factors',(
   const dual=mistakeExplanation({a:'Electric',ds:['Water','Ground'],value:0},2,'6');
   assert.match(dual,/Electric → Water is 2×, Electric → Ground is 0×/);
   assert.match(dual,/A zero factor makes the product zero/);
+});
+
+test('Regular feedback teaches chart changes on correct, wrong, and other-era answers',()=>{
+  const q={a:'Ghost',ds:['Psychic'],value:2};
+  for(const choice of [2,1]){
+    const {text,compareEra}=matchupHistory(q,'6',choice);
+    assert.match(text,/Ghost → Psychic deals 0× in Gen I and 2× in Gen II–V and Gen VI\+/);
+    assert.equal(compareEra,'1');
+  }
+  assert.match(matchupHistory(q,'6',0).text,/Your 0× answer fits Gen I/);
+  assert.equal(matchupHistory({a:'Water',ds:['Fire'],value:2},'6',1),null);
+  const steel=matchupHistory({a:'Ghost',ds:['Steel'],value:.5},'2',1);
+  assert.match(steel.text,/Your 1× answer fits Gen VI\+/);
+  assert.match(steel.text,/Ghost → Steel deals ½× in Gen II–V/);
+  assert.equal(steel.compareEra,'6');
+});
+
+test('Type debuts explain unavailable charts without assigning an earlier multiplier',()=>{
+  const {text,compareEra}=matchupHistory({a:'Fairy',ds:['Dragon'],value:2},'6',2);
+  assert.equal(text,'Fairy joined the chart in Gen VI.');
+  assert.equal(compareEra,'2');
+  const dual=matchupHistory({a:'Dark',ds:['Steel','Dark'],value:.5},'6',.5);
+  assert.match(dual.text,/¼× in Gen II–V and ½× in Gen VI\+/);
+  assert.match(dual.text,/Dark and Steel joined the chart in Gen II/);
+  assert.equal(dual.compareEra,'2');
+});
+
+test('Dual histories distinguish the total multiplier from a factor masked by immunity',()=>{
+  const total=matchupHistory({a:'Ice',ds:['Fire','Flying'],value:1},'6',1);
+  assert.match(total.text,/Ice → Fire\/Flying deals 2× in Gen I and 1× in Gen II–V and Gen VI\+/);
+  assert.match(total.text,/Ice → Fire changed from 1× to ½×/);
+  assert.doesNotMatch(total.text,/Ice → Flying changed/);
+  const immune=matchupHistory({a:'Ghost',ds:['Normal','Psychic'],value:0},'6',0);
+  assert.match(immune.text,/Ghost → Psychic deals 0× in Gen I and 2× in Gen II–V and Gen VI\+/);
+  assert.match(immune.text,/Against Normal\/Psychic, the total stays 0×/);
+  assert.equal(immune.compareEra,'1');
+  const modern=matchupHistory({a:'Ghost',ds:['Fairy','Psychic'],value:2},'6',2);
+  assert.equal(modern.text,'Fairy joined the chart in Gen VI.');
+});
+
+test('Move feedback compares the chosen type and the displayed best type, including shuffled ties',()=>{
+  const q={a:'Water',ds:['Fire','Flying'],value:2,moves:[
+    {type:'Water',value:2},{type:'Ice',value:1},{type:'Ground',value:0}
+  ]};
+  assert.match(matchupHistory(q,'6',1).text,/Ice → Fire\/Flying deals 2× in Gen I/);
+  assert.equal(matchupHistory(q,'6',0),null);
+  const tied={a:'Bug',ds:['Psychic'],value:2,moves:[
+    {type:'Ghost',value:2},{type:'Bug',value:2},{type:'Water',value:1}
+  ]};
+  assert.match(matchupHistory(tied,'6',2).text,/Ghost → Psychic/);
+  assert.equal(matchupHistory(tied,'6',1),null);
 });

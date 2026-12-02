@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {ERAS, effectiveness, multiplier} from '../src/data.js';
+import {BATTLE_SETS} from '../src/battle-data.js';
 import {STORAGE_KEY} from '../src/progress.js';
-import {SESSION_KEY} from '../src/session.js';
+import {makeSession, SESSION_KEY} from '../src/session.js';
 
 const action = (page, name) => page.locator(`[data-era-action="${name}"]`);
 const side = (page, name) => page.locator(`[data-era-side="${name}"]`);
@@ -13,7 +14,101 @@ async function valuesFor(page, key) {
   return Promise.all(['from','to'].map(direction => row.locator(`[data-era-value="${direction}"]`).innerText()));
 }
 
+async function resumePractice(page, base, mode, questions) {
+  await page.goto(base+'#practice');
+  const round = makeSession(mode,'6',questions);
+  await page.evaluate(({key,round}) => sessionStorage.setItem(key,JSON.stringify(round)), {key:SESSION_KEY,round});
+  await page.reload();
+  await page.locator('.battle-scene').waitFor();
+}
+
+async function assertCharizardTypes(page) {
+  const defender = page.locator('.battle-actor.defender');
+  assert.equal(await defender.locator('.actor-name').innerText(),'Charizard');
+  assert.match(await defender.locator('img.pokemon-sprite').getAttribute('src'),/\/6\.(png|gif)$/);
+  const labels = page.locator('.battle-types > div').last().locator('.type-badge');
+  assert.deepEqual(await labels.allTextContents(),['Fire','Flying']);
+  for (const [index,type] of ['fire','flying'].entries()) {
+    const images = labels.nth(index).locator('img');
+    assert.equal(await images.count(),1);
+    const src = await images.getAttribute('src');
+    assert.equal(new URL(src,page.url()).pathname,`/type-dojo/assets/type-emoji/${type}.svg`);
+    assert.equal(await images.getAttribute('alt'),'');
+  }
+}
+
 export async function runEraTrainerChecks(run, base) {
+  await run('Regular practice teaches generation changes after correct and incorrect answers and opens the exception trainer', async page => {
+    await resumePractice(page,base,'attack',[
+      {a:'Ghost',ds:['Steel']}, {a:'Bug',ds:['Poison']}, {a:'Water',ds:['Fire']}
+    ]);
+    const note = page.locator('.feedback .era-note');
+    const next = page.locator('[data-action="next"]');
+    assert.equal(await note.count(),0);
+    await page.locator('[data-answer="1"]').click();
+    const ghost = await note.innerText();
+    for (const text of ['Ghost','Steel','½× in Gen II–V','1× in Gen VI+']) assert.ok(ghost.includes(text),ghost);
+    await next.click();
+    // This incorrect guess fits neither era. The learner should still see the historical rule.
+    await page.locator('[data-answer="1"]').click();
+    const bug = await note.innerText();
+    for (const text of ['Bug','Poison','2× in Gen I','½× in Gen II–V and Gen VI+']) assert.ok(bug.includes(text),bug);
+    assert.ok(await next.evaluate(button => {
+      const bounds = button.getBoundingClientRect();
+      return document.activeElement === button && bounds.top >= 0 && bounds.bottom <= innerHeight;
+    }));
+    await next.click();
+    await page.locator('[data-answer="2"]').click();
+    await page.locator('.feedback.good').waitFor();
+    assert.equal(await note.count(),0,'Water against Fire has the same result in every chart');
+    await next.click();
+    assert.deepEqual(await page.locator('.result-panel .era-note').allInnerTexts(),[ghost,bug]);
+    await page.locator('.result-panel').getByRole('link',{name:'Practice generation differences'}).click();
+    await page.getByRole('heading',{name:'Generation differences',exact:true}).waitFor();
+    assert.equal(new URL(page.url()).hash,'#generations');
+    assert.equal(await side(page,'from').inputValue(),'2');
+    assert.equal(await side(page,'to').inputValue(),'6');
+
+    await action(page,'swap').click();
+    await action(page,'start').click();
+    const prompt = await page.locator('#era-question').innerText();
+    await page.locator('[data-era-action="answer"][data-value="0.5"]').click();
+    const savedFeedback = await page.locator('.era-feedback').innerText();
+    await resumePractice(page,base,'attack',[{a:'Ice',ds:['Fire']}]);
+    await page.locator('[data-answer="0.5"]').click();
+    await next.click();
+    await page.locator('.result-panel').getByRole('link',{name:'Resume generation drill'}).click();
+    assert.equal(await page.locator('#era-question').innerText(),prompt);
+    assert.equal(await page.locator('.era-feedback').innerText(),savedFeedback);
+    await action(page,'compare').click();
+    assert.equal(await side(page,'from').inputValue(),'6');
+    assert.equal(await side(page,'to').inputValue(),'2');
+  }, {viewport:{width:320,height:568}});
+
+  await run('Charizard keeps its portrait and type symbols, and a missed move explains the chosen attack across eras', async page => {
+    await resumePractice(page,base,'dual',[{a:'Ice',ds:['Fire','Flying']}]);
+    await assertCharizardTypes(page);
+    await page.locator('[data-answer="1"]').click();
+    const dualNote = await page.locator('.feedback.good .era-note').innerText();
+    for (const text of ['Ice','Fire','Flying','2× in Gen I','1× in Gen II–V and Gen VI+']) assert.ok(dualNote.includes(text),dualNote);
+    await page.locator('[data-action="next"]').click();
+
+    const squirtle = BATTLE_SETS['6'].find(set => set.pokemonId === 7);
+    await resumePractice(page,base,'moves',[{
+      a:'Water', ds:['Fire','Flying'], ...squirtle, targetId:6
+    }]);
+    await assertCharizardTypes(page);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.locator(`[data-move="${squirtle.moves.findIndex(move => move.type === 'Ice')}"]`).click();
+    const history = await page.locator('.feedback.bad .era-note').innerText();
+    assert.equal(history,dualNote);
+    await page.locator('[data-action="next"]').click();
+    const row = page.locator('.result-panel .review-row').first();
+    assert.deepEqual(await row.locator('.review-matchup .type-symbol-badge').allTextContents(),['Fire','Flying']);
+    assert.equal(await row.locator('.era-note').innerText(),history);
+    assert.match(await row.innerText(),/Best choice/);
+  }, {viewport:{width:320,height:568}});
+
   await run('Era comparison distinguishes rule changes from added types and drills both eras on a phone', async page => {
     await page.goto(base+'#chart');
     await page.locator('#era').selectOption('1');

@@ -1,5 +1,6 @@
 import {COLORS, ERAS, LABELS, effectiveness, multiplier, typesFor} from './data.js';
 import {matchupKey} from './matchup.js';
+import {typeSymbolBadge} from './type-text.js';
 
 function damageButton(attack, defenders, value) {
   const color = value === 0 ? 0 : value < 1 ? 'half' : value > 1 ? 2 : 1;
@@ -27,14 +28,14 @@ function dualChart(questions, era, {badge}) {
     const factors = ds.map(defend => multiplier(effectiveness(a, defend, era)).slice(0, -1));
     return `<tr>
       <th scope="row">${badge(a)}</th>
-      <td><div class="lesson-defenders">${ds.map(type => badge(type)).join('<span aria-hidden="true">/</span>')}</div></td>
+      <td><div class="lesson-defenders">${ds.map(type => typeSymbolBadge(type)).join('<span aria-hidden="true">/</span>')}</div></td>
       <td><div class="lesson-calculation"><span>${factors.join(' × ')} =</span> ${damageButton(a, ds, value)}</div></td>
     </tr>`;
   });
   return `<div class="chart-wrap" role="region" tabindex="0" aria-label="Dual-type lesson chart">
     <table class="lesson-dual-chart">
       <caption>${ERAS[era].name} · Multiply both defending types</caption>
-      <thead><tr><th scope="col">Attacking move</th><th scope="col">Defending Pokémon</th><th scope="col">Damage</th></tr></thead>
+      <thead><tr><th scope="col">Attacking move</th><th scope="col">Defending types</th><th scope="col">Damage</th></tr></thead>
       <tbody>${rows.join('')}</tbody>
     </table>
   </div>`;
