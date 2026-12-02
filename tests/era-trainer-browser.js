@@ -15,10 +15,11 @@ async function valuesFor(page, key) {
 }
 
 async function resumePractice(page, base, mode, questions, era = '6') {
-  await page.goto(base+'#practice');
+  // Seed on a same-origin static page so the previous app render cannot clear this round.
+  await page.goto(base+'privacy.html');
   const round = makeSession(mode,era,questions);
   await page.evaluate(({key,round}) => sessionStorage.setItem(key,JSON.stringify(round)), {key:SESSION_KEY,round});
-  await page.reload();
+  await page.goto(base+'#practice');
   await page.locator('.battle-scene').waitFor();
 }
 
