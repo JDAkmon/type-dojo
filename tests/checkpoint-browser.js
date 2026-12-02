@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {LESSONS} from '../src/data.js';
+import {chapterSets} from '../src/curriculum.js';
 import {freshState, recordAnswer, STORAGE_KEY} from '../src/progress.js';
 import {SESSION_KEY} from '../src/session.js';
 
@@ -17,7 +18,7 @@ async function openCheckpoint(page) {
 async function captureCode(page) {
   const dialog = await openCheckpoint(page);
   const code = await dialog.locator('#current-checkpoint').inputValue();
-  assert.match(code, /^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+  assert.match(code, /^(?:[A-Z0-9]{4}-[A-Z0-9]{4}|G2-[A-Z0-9-]+)$/);
   await button(dialog, 'Close dialog').click();
   return code;
 }
@@ -230,6 +231,11 @@ export async function runCheckpointBrowserChecks(run, base) {
     const state = freshState();
     state.era = '1';
     state.eras['1'].lessons = ['basics','elements','physical','strange'];
+    state.eras['1'].lessonSets = {};
+    for (const id of state.eras['1'].lessons) {
+      const count = chapterSets(id, '1').length;
+      if (count > 1) state.eras['1'].lessonSets[id] = count;
+    }
     await loadSave(page, base, state, 'learn');
     await page.locator('[data-lesson="dual"]').click();
     await page.locator('[data-action="lesson-start"]').click();

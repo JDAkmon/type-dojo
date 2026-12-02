@@ -1,16 +1,29 @@
 import {validDay,evolutionStage} from './journey.js';
 import { ERAS, typesFor, pairsFor, dualEffectiveness, LESSONS } from './data.js';
-import { matchupKey, normalizeKey } from './matchup.js';
+import { matchupKey, normalizeKey, spaceReversedMatchups } from './matchup.js';
 import { pokemonForTypes, pokemonTypes, trainingDefenders } from './pokemon.js';
+import {chapterSets, dualApplicationSets, lessonQuestions} from './curriculum.js';
+export {lessonQuestions};
 export const STORAGE_KEY='type-dojo-v1';
 const freshBucket=()=>({daily:{},buddyStage:0,records:{},lessons:[],xp:0,days:[],challenge:null,battles:{attempts:0,correct:0}});
 export const freshState=()=>({version:1,era:'6',eras:{'1':freshBucket(),'2':freshBucket(),'6':freshBucket()}});
 export const CHALLENGE_SIZE=20;
 export const CHALLENGE_PASS=16;
+// Earlier saves and handwritten codes use lessons for passed opening quizzes.
+export function passedLessonSets(bucket,id,era) {
+  if (!bucket.lessons.includes(id) || !chapterSets(id,era).length) return 0;
+  return bucket.lessonSets?.[id] ?? 1;
+}
+export function passLessonSet(bucket,id,era,index) {
+  const passed=passedLessonSets(bucket,id,era);
+  if (index!==passed || index>=chapterSets(id,era).length) return;
+  if (index===0) bucket.lessons.push(id);
+  else (bucket.lessonSets ??= {})[id]=index+1;
+}
 export function courseStatus(bucket,era){
-  const available=LESSONS.filter(l=>lessonQuestions(l,era).length);
-  const completed=available.filter(l=>bucket.lessons.includes(l.id));
-  const next=available.find(l=>!bucket.lessons.includes(l.id))||null;
+  const available=LESSONS.filter(l=>chapterSets(l.id,era).length);
+  const completed=available.filter(l=>passedLessonSets(bucket,l.id,era)===chapterSets(l.id,era).length);
+  const next=available.find(l=>!completed.includes(l))||null;
   return {available,completed,next,graduated:next===null};
 }
 export function recordChallenge(bucket,correct,now=Date.now()){
@@ -22,7 +35,11 @@ export function recordChallenge(bucket,correct,now=Date.now()){
 export function resetProgress(state,era,scope='lessons'){
   if(!ERAS[era]||!['lessons','era'].includes(scope))throw new Error('Choose a valid reset scope.');
   const backup={era,scope,bucket:structuredClone(state.eras[era])};
-  if(scope==='lessons')state.eras[era].lessons=[];
+  if(scope==='lessons'){
+    state.eras[era].lessons=[];
+    delete state.eras[era].lessonSets;
+    delete state.eras[era].dualSets;
+  }
   else state.eras[era]=freshState().eras[era];
   return backup;
 }
@@ -34,7 +51,14 @@ export function validateResetBackup(backup){
 }
 export function restoreProgress(state,snapshot){
   const backup=validateResetBackup(snapshot);
-  if(backup.scope==='lessons')state.eras[backup.era].lessons=backup.bucket.lessons;
+  if(backup.scope==='lessons'){
+    const bucket=state.eras[backup.era];
+    bucket.lessons=[...backup.bucket.lessons];
+    for (const key of ['lessonSets','dualSets']) {
+      if (Object.hasOwn(backup.bucket,key)) bucket[key]=structuredClone(backup.bucket[key]);
+      else delete bucket[key];
+    }
+  }
   else state.eras[backup.era]=backup.bucket;
 }
 export const RETENTION_GAP=12*60*60*1000;
@@ -70,11 +94,6 @@ export function stats(bucket,era,now=Date.now()) {
   const correct=Object.values(bucket.records).reduce((sum,r)=>sum+r.correct,0);
   return {total:pairs.length,seen:records.length,mastered:records.filter(mastered).length,due:trainableRecords(bucket,era).filter(([,r])=>due(r,now)).length,attempted,accuracy:attempted?Math.round(correct/attempted*100):0,xp:bucket.xp};
 }
-export function lessonQuestions(lesson,era) {
-  const valid=typesFor(era);
-  const questions=lesson.pairs.filter(p=>p.every(t=>valid.includes(t))).map(([a,...ds])=>({a,ds,key:matchupKey(a,ds),value:dualEffectiveness(a,ds,era)}));
-  return spaceReversedMatchups(questions);
-}
 export function buildSession(mode,era,bucket,count=10,random=Math.random,now=Date.now()) {
   let pool=pairsFor(era);
   if(mode==='immunity'){
@@ -108,21 +127,6 @@ function shuffle(questions,random) {
   return spaceReversedMatchups(shuffled);
 }
 
-// Each directed matchup appears once. A neighboring third question can always separate a reciprocal pair.
-function spaceReversedMatchups(questions) {
-  if (questions.length < 3) return questions;
-  for (let i = 1; i < questions.length; i++) {
-    const previous = questions[i - 1];
-    const current = questions[i];
-    if (previous.ds.length !== 1 || current.ds.length !== 1) continue;
-    if (previous.a !== current.ds[0] || current.a !== previous.ds[0]) continue;
-
-    // Insert the following question between them, or the preceding one if the pair is last.
-    const swap = i + 1 < questions.length ? i : i - 2;
-    [questions[swap], questions[swap + 1]] = [questions[swap + 1], questions[swap]];
-  }
-  return questions;
-}
 function selectQuestions(pool,bucket,count,random,now,seeds=[]){
   if(count<=0)return [];
   // Prioritize unseen, missed, and overdue cells, while sampling available outcomes.
@@ -152,10 +156,17 @@ export function studyPriorities(bucket,era,limit=3,now=Date.now()){
 }
 export function studiedMatchups(era, bucket) {
   const known = new Map();
-  // A checkpoint can carry a completed chapter without any local answer history.
+  // A quick checkpoint carries passed sets even on a device with no answer history.
   for (const lesson of LESSONS) {
-    if (!bucket.lessons.includes(lesson.id)) continue;
-    for (const question of lessonQuestions(lesson, era)) known.set(question.key, question);
+    const passed=passedLessonSets(bucket,lesson.id,era);
+    for (const set of chapterSets(lesson.id,era).slice(0,passed)) {
+      for (const question of set) known.set(question.key, question);
+    }
+  }
+  if (bucket.dualSets) {
+    for (const set of dualApplicationSets(era).slice(0,bucket.dualSets)) {
+      for (const question of set) known.set(question.key,question);
+    }
   }
   for (const [key, record] of trainableRecords(bucket,era)) {
     if (known.has(key) || !(record.attempts > 0 || record.moveMisses > 0)) continue;
@@ -205,6 +216,13 @@ export function validateState(value) {
     const bucket=value.eras[era],ts=typesFor(era);
     if(!bucket||!bucket.records||typeof bucket.records!=='object'||Array.isArray(bucket.records)||!Array.isArray(bucket.lessons)||!Array.isArray(bucket.days)||!Number.isSafeInteger(bucket.xp)||bucket.xp<0) throw new Error('Invalid progress data.');
     if(bucket.lessons.some(id=>!LESSONS.some(l=>l.id===id))||bucket.days.some(d=>typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))) throw new Error('Invalid lesson or activity data.');
+    if (bucket.lessonSets!==undefined && (!bucket.lessonSets || typeof bucket.lessonSets!=='object' ||
+        Array.isArray(bucket.lessonSets) || Object.entries(bucket.lessonSets).some(([id,count])=>
+          !bucket.lessons.includes(id) || !Number.isInteger(count) || count<2 || count>chapterSets(id,era).length))) {
+      throw new Error('Invalid Ground Zero set progress.');
+    }
+    if (bucket.dualSets!==undefined && (!Number.isInteger(bucket.dualSets) || bucket.dualSets<0 ||
+        bucket.dualSets>dualApplicationSets(era).length)) throw new Error('Invalid dual-type set progress.');
     if(bucket.buddyStage!==undefined&&![0,1,2].includes(bucket.buddyStage))throw new Error('Invalid buddy stage.');
     if(bucket.daily!==undefined&&(!bucket.daily||typeof bucket.daily!=='object'||Array.isArray(bucket.daily)||Object.entries(bucket.daily).some(([day,score])=>!validDay(day)||!Number.isInteger(score)||score<0||score>5)))throw new Error('Invalid daily scores.');
     const c=bucket.challenge;
@@ -246,6 +264,8 @@ export function validateState(value) {
       };
     }
     clean.eras[era]={daily:{...b.daily},buddyStage:b.buddyStage||0,xp:b.xp,lessons:[...new Set(b.lessons)],days:[...new Set(b.days)],challenge:b.challenge?{attempts:b.challenge.attempts,bestCorrect:b.challenge.bestCorrect,lastCorrect:b.challenge.lastCorrect,lastAt:b.challenge.lastAt,passedAt:b.challenge.passedAt}:null,battles:b.battles?{attempts:b.battles.attempts,correct:b.battles.correct}:{attempts:0,correct:0},records};
+    if (b.lessonSets && Object.keys(b.lessonSets).length) clean.eras[era].lessonSets={...b.lessonSets};
+    if (b.dualSets) clean.eras[era].dualSets=b.dualSets;
   }
   for(const b of Object.values(clean.eras))b.buddyStage=evolutionStage(b);
   return clean;

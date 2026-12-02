@@ -15,7 +15,8 @@ import { createSoundPlayer } from './sound.js';
 import { moveExample } from './move-examples.js';
 import { POKEMON,BUDDIES,pokemonTypes,pokemonForTypes,representative,byId,spriteUrl } from './pokemon.js';
 import { TYPES,COLORS,ERAS,typesFor,effectiveness,dualEffectiveness,LABELS,multiplier,mnemonic,pairsFor,LESSONS,LESSON_RECALL_PAIRS } from './data.js';
-import { STORAGE_KEY,freshState,mastered,due,recordAnswer,stats,lessonQuestions,buildSession,validateState,resetProgress,restoreProgress,validateResetBackup,courseStatus,studiedMatchups,studyPlan,buildStudySession,CHALLENGE_PASS } from './progress.js';
+import { STORAGE_KEY,freshState,mastered,due,recordAnswer,stats,lessonQuestions,buildSession,validateState,resetProgress,restoreProgress,validateResetBackup,courseStatus,passedLessonSets,studiedMatchups,studyPlan,buildStudySession,CHALLENGE_PASS } from './progress.js';
+import {chapterSets, dualApplicationSets} from './curriculum.js';
 
 const paths={volume:'m3 9 4 0 5-4v14l-5-4H3V9Zm12-1c3 2 3 6 0 8m3-11c5 4 5 10 0 14',mute:'m3 9 4 0 5-4v14l-5-4H3V9Zm13 0 5 6m0-6-5 6',restart:'M4 10a8 8 0 1 1 1 8M4 4v6h6',home:'M3 10 12 3l9 7v10H3V10Zm6 10v-7h6v7',book:'M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2V4Z',swords:'m4 3 15 15M3 4l3 6 4-4-6-3Zm14 14 4 4m-3-1 3-3M20 3 5 18m16-14-3 6-4-4 6-3ZM7 17l-4 4m1-3 3 3',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',chart:'M4 20V4m0 16h17M8 16v-4m5 4V8m5 8V5',arrow:'M4 12h16m-6-6 6 6-6 6',chevron:'m9 5 7 7-7 7',check:'m5 12 4 4L19 6',spark:'m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z',clock:'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',bolt:'m13 2-9 12h7l-1 8 10-13h-7l1-7Z',target:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-4 0a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-6-2v4m-2-2h4',trophy:'M8 3h8v8a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 3v6m-4 0h8',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',upload:'M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4',search:'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-1 5 6 6',heart:'M12 21 3 12C-2 6 6-1 12 6c6-7 14 0 9 6l-9 9Z',info:'M12 11v6m0-10v.1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',close:'m6 6 12 12M6 18 18 6',leaf:'M20 3c-12-2-19 9-12 14s13-2 12-14ZM5 21 16 8',flame:'M12 2c2 6 8 8 8 14a8 8 0 0 1-16 0c0-3 2-5 4-7 0 4 2 5 3 4 2-2 2-6 1-11Z',drop:'M12 2C9 7 4 12 4 16a8 8 0 0 0 16 0c0-4-5-9-8-14Z',shield:'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z',mountain:'m2 20 7-14 5 8 3-5 5 11H2Zm4-8 3 2 3-3',moon:'M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2',wing:'M3 19c0-12 12-16 18-16-1 8-6 17-18 16Zm1-1L17 7M8 10l1 4m4-7 1 3',bug:'M8 8h8v8a4 4 0 0 1-8 0V8ZM9 8V5h6v3m-7 3H4m12 0h4m-12 4H3m13 0h5m-12 5-3 2m10-2 3 2M9 5 7 2m8 3 2-3',ghost:'M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3-4 3ZM9 10v2m6-2v2',snow:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',diamond:'m12 2 10 10-10 10L2 12 12 2Z',flower:'M12 9c-7-12-14 2-3 3-12 7 2 14 3 3 7 12 14-2 3-3 12-7-2-14-3-3Z'};
 const icon=(name,cls='')=>`<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.spark}"/></svg>`;
@@ -125,8 +126,8 @@ try {
     const reading = JSON.parse(sessionStorage.getItem(READING_KEY));
     if (reading && typeof reading.era === 'string' && Object.hasOwn(ERAS,reading.era)) {
       const course = courseStatus(state.eras[reading.era],reading.era);
-      if (course.available.some(lesson => lesson.id === reading.lesson) || (reading.lesson === 'graduation' && course.graduated)) {
-        lessonId = reading.lesson;
+      if (course.available.some(lesson => lesson.id === reading.lesson) || reading.lesson === 'graduation') {
+        lessonId = reading.lesson === 'graduation' && !course.graduated ? course.next.id : reading.lesson;
         state.era = reading.era;
       }
     }
@@ -155,7 +156,7 @@ function trainerPanel(s) { return `<div class="sidebar-bottom"><div class="train
 function shell(content){const s=stats(bucket(),state.era);return `<aside class="sidebar"><a class="brand" href="#home" data-nav="home"><span class="brand-mark"><span></span></span><span>type<span class="brand-light">dojo</span><small>POKÉMON TRAINER HQ</small></span></a><div class="nav-label">YOUR TRAINING SPACE</div><nav aria-label="Main navigation">${[['home','home','Overview'],['learn','book','Ground Zero'],['practice','swords','Practice arena'],['library','grid','Type library'],['chart','target','Matchup chart'],['progress','chart','My progress']].map(([id,i,label])=>`<a href="#${id}" data-nav="${id}" class="nav-item ${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${icon(i)}<span>${label}</span>${id==='practice'&&s.due?`<span class="nav-count">${s.due}</span>`:''}</a>`).join('')}</nav>${trainerPanel(s)}</aside><div class="workspace"><header class="topbar"><span class="breadcrumb">Your dojo <span>/</span> ${pageTitles[view]}</span><div class="topbar-right"><label class="era-label" for="era">GAME RULES</label>${gameRulesControl()}${soundControl()}<button class="motion-control" data-action="motion" aria-label="${animationEnabled()?'Pause sprite animation':'Play sprite animation'}" title="${motionPreference.matches?'Animations follow your reduced-motion setting':animationEnabled()?'Pause sprite animation':'Play sprite animation'}" ${motionPreference.matches?'disabled':''}>${icon(animationEnabled()?'sun':'moon')}</button><button id="checkpoint" class="save-menu-button" type="button" data-action="checkpoint" aria-haspopup="dialog">Checkpoint</button><button id="save-menu" class="save-menu-button" type="button" data-action="save-menu" aria-haspopup="dialog">Save</button><span class="mini-avatar buddy-avatar">${sprite(buddy(),'','')}</span></div></header><main id="main" tabindex="-1">${recoveryNotice()}${!storageOK?'<div class="notice">Progress storage is unavailable or an old save could not be read. You can use Export backup in My progress to keep this session.</div>':''}${content}<footer><span>An unofficial Pokémon learning adventure. Sprites via PokéAPI. <a href="./guides/index.html">Learning guides</a> · <a href="./about.html" target="_blank" rel="noopener">About &amp; contact</a> · <a href="./privacy.html" target="_blank" rel="noopener">Privacy</a></span><span>${ERAS[state.era].short} · Main-series type rules <button class="text-button" data-action="sources">Sources & scope ${icon('info')}</button></span></footer></main></div>`;}
 function heading(kicker,title,description,extra=''){return `<div class="page-heading"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${typeText(description)}</p></div>${extra}</div>`;}
 function modeCard(id,symbol,title,description,tag=''){const partner=({attack:25,defense:143,immunity:94,dual:149,review:63,challenge:448})[id];return `<button class="mode-card" data-mode="${id}"><span class="mode-pokemon ${id}">${sprite(partner,'','')}</span><span class="mode-copy"><b>${title}</b><span>${description}</span></span>${tag?`<span class="pill">${tag}</span>`:icon('arrow')}</button>`;}
-function home(){const s=stats(bucket(),state.era),course=courseStatus(bucket(),state.era),available=course.available,next=course.next,percent=Math.round(s.mastered/s.total*100);return `${heading('SMALL STEPS. SUPER EFFECTIVE RESULTS.',s.attempted?'Welcome back, trainer.':'Your adventure starts here.','Learn the matchups. Find your rhythm. Become the trainer you want to be.',`<span class="soft-pill">${icon('sun')} Your pace. Your journey.</span>`)}<section class="hero pokemon-hero"><div class="hero-copy"><span class="pill hero-tag">${icon('spark')} FROM ZERO TO TYPE HERO</span><h2>Your Pokémon journey.<br>Your <em>type advantage.</em></h2><p>Meet your study buddy, step into the tall grass, and learn the matchups that turn a new trainer into a Pokémon pro.</p><button class="primary" data-action="continue">${course.graduated?'Meet your Type Hero challenge':course.completed.length?'Continue your journey':'Start from Ground Zero'}${icon('arrow')}</button><span class="hero-note">${icon('clock')} Small lessons. Real Pokémon. Big “aha” moments.</span>${buddyPicker()}${evolutionCard()}<div class="journey-controls"><button class="text-button" data-action="restart-journey">${icon('restart')} Restart journey</button>${resetBackup?'<button class="text-button" data-action="undo-reset">Undo last reset</button>':''}<span>${ERAS[state.era].short} · Saved on this device</span></div></div>${artwork()}</section><section class="reading-callout"><h2>Learning guides</h2><p>Build a practice routine, make a memory hook, or look up a game rule.</p>${learningGuideLinks(true)}</section>${dailyCard()}<section class="metrics" aria-label="Training statistics">${metric('Matchups mastered',`${s.mastered}<span> / ${s.total}</span>`,'3 unaided answers + later recall','target')}${metric('Practice accuracy',s.attempted?`${s.accuracy}<span>%</span>`:'—',s.attempted?`${s.attempted} questions answered`:'Your first answer starts this','bolt')}${metric('Ready for review',s.due,'Missed or due for a refresh','clock')}${metric('Training days',bucket().days.length,'Every little session counts','leaf')}</section>${course.graduated?graduationCard():''}${studyGuide()}<div class="section-heading"><div><h2>Find your next aha moment</h2><p>A starting point for every kind of trainer.</p></div><button class="text-button" data-nav="practice">Explore the arena ${icon('arrow')}</button></div><div class="training-cards"><button class="training-card starter" data-nav="learn"><div class="card-top"><span class="mode-icon">${icon('leaf')}</span><span class="pill">BEGINNER FRIENDLY</span></div><div class="card-pokemon-scene starter-scene">${sprite(1,'','')}${sprite(4,'','')}${sprite(7,'','')}</div><h3>Ground Zero</h3><p>Never learned the types? Start with three familiar faces and build from there.</p><div class="card-bottom"><span>${course.completed.length} / ${available.length} lessons complete</span>${icon('arrow')}</div></button><button class="training-card" data-mode="attack"><div class="card-top"><span class="mode-icon pink">${icon('swords')}</span><span class="pill">BUILD YOUR INSTINCTS</span></div><div class="card-pokemon-scene battle-card-scene">${sprite(25,'','')}<span>VS</span>${sprite(130,'','')}</div><h3>Matchup practice</h3><p>Call the damage. Get a memory hook. Make the tricky matchups feel familiar.</p><div class="card-bottom"><span>10 questions · No time pressure</span>${icon('arrow')}</div></button><button class="training-card" data-mode="review"><div class="card-top"><span class="mode-icon gold">${icon('clock')}</span><span class="pill">MADE FOR YOU</span></div><div class="card-pokemon-scene review-scene">${sprite(63,'','')}<span class="memory-stars">✦ &nbsp; ✧</span></div><h3>Refresh & remember</h3><p>Turn “I always forget that one” into “I’ve got this.” Revisit what needs a little love.</p><div class="card-bottom"><span>${s.due?s.due+' matchups ready':'Your review queue starts as you practice'}</span>${icon('arrow')}</div></button></div><div class="home-bottom"><section class="memory-card"><span class="eyebrow">${icon('spark')} MAKE IT STICK</span><div class="memory-sprite-duel">${sprite(7,'','')}<span class="water-splash">${icon('drop')}${icon('arrow')}</span>${sprite(4,'','')}</div><div class="memory-inner"><div>${badge('Water')}${icon('arrow')}${badge('Fire')}</div><blockquote>${typeText('“Water puts out fire.”')}</blockquote><p>${typeText('That’s why a Water-type move is super effective against a Fire-type Pokémon. A simple picture beats a wall of numbers.')}</p></div><button class="text-button" data-nav="library">Explore memory hooks ${icon('arrow')}</button></section><section class="journey-card"><div class="section-heading"><h3>Your path to type hero</h3><span class="purple-text">${percent}% mastered</span></div><div class="progress-track"><span style="width:${percent}%"></span></div><div class="journey-step"><span class="step-number">1</span><div><b>Build your foundation</b><small>${course.graduated?'All Ground Zero chapters complete':'Next up: '+next.title}</small></div>${icon('chevron')}</div><div class="journey-step"><span class="step-number muted-step">2</span><div><b>Make it second nature</b><small>Practice every advantage, resistance & immunity</small></div></div><div class="journey-step"><span class="step-number muted-step">3</span><div><b>Think like a type hero</b><small>Master dual types & take the final challenge</small></div></div></section></div>`;}
+function home(){const s=stats(bucket(),state.era),course=courseStatus(bucket(),state.era),available=course.available,next=course.next,percent=Math.round(s.mastered/s.total*100);return `${heading('SMALL STEPS. SUPER EFFECTIVE RESULTS.',s.attempted?'Welcome back, trainer.':'Your adventure starts here.','Learn the matchups. Find your rhythm. Become the trainer you want to be.',`<span class="soft-pill">${icon('sun')} Your pace. Your journey.</span>`)}<section class="hero pokemon-hero"><div class="hero-copy"><span class="pill hero-tag">${icon('spark')} FROM ZERO TO TYPE HERO</span><h2>Your Pokémon journey.<br>Your <em>type advantage.</em></h2><p>Meet your study buddy, step into the tall grass, and learn the matchups that turn a new trainer into a Pokémon pro.</p><button class="primary" data-action="continue">${course.graduated?'Meet your Type Hero challenge':bucket().lessons.length?'Continue your journey':'Start from Ground Zero'}${icon('arrow')}</button><span class="hero-note">${icon('clock')} Small lessons. Real Pokémon. Big “aha” moments.</span>${buddyPicker()}${evolutionCard()}<div class="journey-controls"><button class="text-button" data-action="restart-journey">${icon('restart')} Restart journey</button>${resetBackup?'<button class="text-button" data-action="undo-reset">Undo last reset</button>':''}<span>${ERAS[state.era].short} · Saved on this device</span></div></div>${artwork()}</section><section class="reading-callout"><h2>Learning guides</h2><p>Build a practice routine, make a memory hook, or look up a game rule.</p>${learningGuideLinks(true)}</section>${dailyCard()}<section class="metrics" aria-label="Training statistics">${metric('Matchups mastered',`${s.mastered}<span> / ${s.total}</span>`,'3 unaided answers + later recall','target')}${metric('Practice accuracy',s.attempted?`${s.accuracy}<span>%</span>`:'—',s.attempted?`${s.attempted} questions answered`:'Your first answer starts this','bolt')}${metric('Ready for review',s.due,'Missed or due for a refresh','clock')}${metric('Training days',bucket().days.length,'Every little session counts','leaf')}</section>${course.graduated?graduationCard():''}${studyGuide()}<div class="section-heading"><div><h2>Find your next aha moment</h2><p>A starting point for every kind of trainer.</p></div><button class="text-button" data-nav="practice">Explore the arena ${icon('arrow')}</button></div><div class="training-cards"><button class="training-card starter" data-nav="learn"><div class="card-top"><span class="mode-icon">${icon('leaf')}</span><span class="pill">BEGINNER FRIENDLY</span></div><div class="card-pokemon-scene starter-scene">${sprite(1,'','')}${sprite(4,'','')}${sprite(7,'','')}</div><h3>Ground Zero</h3><p>Never learned the types? Start with three familiar faces and build from there.</p><div class="card-bottom"><span>${course.completed.length} / ${available.length} lessons complete</span>${icon('arrow')}</div></button><button class="training-card" data-mode="attack"><div class="card-top"><span class="mode-icon pink">${icon('swords')}</span><span class="pill">BUILD YOUR INSTINCTS</span></div><div class="card-pokemon-scene battle-card-scene">${sprite(25,'','')}<span>VS</span>${sprite(130,'','')}</div><h3>Matchup practice</h3><p>Call the damage. Get a memory hook. Make the tricky matchups feel familiar.</p><div class="card-bottom"><span>10 questions · No time pressure</span>${icon('arrow')}</div></button><button class="training-card" data-mode="review"><div class="card-top"><span class="mode-icon gold">${icon('clock')}</span><span class="pill">MADE FOR YOU</span></div><div class="card-pokemon-scene review-scene">${sprite(63,'','')}<span class="memory-stars">✦ &nbsp; ✧</span></div><h3>Refresh & remember</h3><p>Turn “I always forget that one” into “I’ve got this.” Revisit what needs a little love.</p><div class="card-bottom"><span>${s.due?s.due+' matchups ready':'Your review queue starts as you practice'}</span>${icon('arrow')}</div></button></div><div class="home-bottom"><section class="memory-card"><span class="eyebrow">${icon('spark')} MAKE IT STICK</span><div class="memory-sprite-duel">${sprite(7,'','')}<span class="water-splash">${icon('drop')}${icon('arrow')}</span>${sprite(4,'','')}</div><div class="memory-inner"><div>${badge('Water')}${icon('arrow')}${badge('Fire')}</div><blockquote>${typeText('“Water puts out fire.”')}</blockquote><p>${typeText('That’s why a Water-type move is super effective against a Fire-type Pokémon. A simple picture beats a wall of numbers.')}</p></div><button class="text-button" data-nav="library">Explore memory hooks ${icon('arrow')}</button></section><section class="journey-card"><div class="section-heading"><h3>Your path to type hero</h3><span class="purple-text">${percent}% mastered</span></div><div class="progress-track"><span style="width:${percent}%"></span></div><div class="journey-step"><span class="step-number">1</span><div><b>Build your foundation</b><small>${course.graduated?'All Ground Zero chapters complete':'Next up: '+next.title}</small></div>${icon('chevron')}</div><div class="journey-step"><span class="step-number muted-step">2</span><div><b>Make it second nature</b><small>Practice every advantage, resistance & immunity</small></div></div><div class="journey-step"><span class="step-number muted-step">3</span><div><b>Think like a type hero</b><small>Master dual types & take the final challenge</small></div></div></section></div>`;}
 
 function learningGuideLinks(includeIndex = false) {
   return `<nav class="study-guide-links" aria-label="Learning guides">
@@ -213,7 +214,7 @@ function previousLesson() {
   return index > 0 ? available[index - 1] : null;
 }
 
-function lessonRecall(questions, era) {
+function lessonRecall(questions, era, title = 'Predict the damage') {
   if (!questions.length) return '';
   const examples = questions.map(({a, ds, value}) => {
     const move = moveExample(a, era);
@@ -223,8 +224,36 @@ function lessonRecall(questions, era) {
       <p><strong>${multiplier(value)} · ${LABELS[value]}</strong></p>
       <p>${scene}${typeText(mnemonic(a, ds[0], era))}</p></details>`;
   });
-  return `<section class="lesson-recall" aria-label="Predict the damage"><h3>Predict the damage</h3>
+  return `<section class="lesson-recall" aria-label="${title}"><h3>${title}</h3>
     <p>Say the multiplier, then open the matchup to check.</p>${examples.join('')}</section>`;
+}
+
+function optionalDualPractice(era) {
+  const sets=dualApplicationSets(era), passed=bucket().dualSets ?? 0;
+  const total=sets.reduce((n,set)=>n+set.length,0);
+  return `<section class="course-extension"><h3>Practice every dual typing</h3>
+    <p>Apply the two-type rule to all ${total.toLocaleString('en-US')} attacks against real dual typings.
+    These optional sets have their own saved place.</p>
+    <p>${passed} / ${sets.length} sets passed</p>
+    <button class="secondary" data-action="dual-applications">${passed===sets.length?'Replay the first dual set':passed?'Continue dual practice':'Start dual practice'} ${icon('arrow')}</button></section>`;
+}
+
+function courseChapterCards() {
+  const era=state.era, total=typesFor(era).length ** 2;
+  const covered=new Set();
+  const cards=LESSONS.map((lesson,i)=>{
+    const sets=chapterSets(lesson.id,era), passed=passedLessonSets(bucket(),lesson.id,era);
+    for (const set of sets.slice(0,passed)) {
+      for (const q of set) if (q.ds.length===1) covered.add(q.key);
+    }
+    const complete=sets.length>0 && passed===sets.length;
+    return `<button class="lesson-card ${complete?'completed':''}" data-lesson="${lesson.id}" ${sets.length?'':'disabled'}>
+      <div class="card-top"><span class="lesson-number">${complete?icon('check'):String(i+1).padStart(2,'0')}</span>
+      <span class="pill">${complete?'COMPLETE':!sets.length?'NOT IN THIS ERA':lesson.tag}</span></div>
+      ${typeCast(lesson.types.slice(0,3),'lesson-card-cast')}<h3>${lesson.title}</h3><p>${typeText(lesson.description)}</p>
+      <div class="card-bottom"><span>${sets.length?`${passed} / ${sets.length} sets passed`:'Switch to Gen II–V or Gen VI+'}</span>${icon('arrow')}</div></button>`;
+  });
+  return `<div class="course-coverage"><b>${covered.size} / ${total} single-type matchups</b><span> covered in passed sets</span></div><div class="lesson-grid">${cards.join('')}</div>`;
 }
 
 function learn() {
@@ -234,28 +263,33 @@ function learn() {
     const actions = `<button class="secondary" data-action="lessons">${icon('book')} All lessons</button>`;
     const previous = previousLesson() ? '<button class="secondary" data-action="previous-lesson">Previous lesson</button>' : '';
     const text = typeText(lesson.textByEra?.[state.era] ?? lesson.text);
-    const questions = lessonQuestions(lesson, state.era);
+    const sets = chapterSets(lessonId,state.era);
+    const passed = passedLessonSets(bucket(),lessonId,state.era);
+    const index = passed < sets.length ? passed : 0;
+    const questions = sets[index];
     const recall = lessonQuestions({pairs:LESSON_RECALL_PAIRS[lesson.id] ?? []}, state.era);
 
     return `${heading('GROUND ZERO · GUIDED LESSON', lesson.title, lesson.description, actions)}
       <section class="lesson-panel">
         ${typeCast(lesson.types, 'lesson-cast')}
-        <h2>A little understanding goes a long way.</h2>
+        <h2>Set ${index+1} of ${sets.length}</h2>
         <p class="lesson-text">${text}</p>
         ${lesson.id === 'strange' ? `<p class="lesson-text"><strong>${ERAS[state.era].short}:</strong> A Poison move hits pure Bug for ${multiplier(effectiveness('Poison','Bug',state.era))}. A Bug move hits pure Poison for ${multiplier(effectiveness('Bug','Poison',state.era))}. Read the two arrows separately.</p>` : ''}
         <div class="damage-guide">${[2, 1, .5, 0].map(value => `<div class="damage-cell effect-${value === .5 ? 'half' : value}"><b>${multiplier(value)}</b><span>${LABELS[value]}</span></div>`).join('')}</div>
-        ${lessonRecall(recall, state.era)}
+        ${index===0?lessonRecall(recall,state.era):lessonRecall(questions,state.era,'Study this set')}
         ${lessonTypeChart([...questions, ...recall], state.era, {badge, typeIcon})}
         <div class="notice">${typeText(ERAS[state.era].description)}</div>
         <div class="result-actions">
           ${previous}
-          <button class="primary" data-action="lesson-start">Try what you learned ${icon('arrow')}</button>
+          <button class="primary" data-action="lesson-start">${passed===sets.length?'Replay':passed?'Continue with':'Start'} set ${index+1} ${icon('arrow')}</button>
         </div>
-        <p class="small muted">${questions.length} questions · 75% correct without hints completes this lesson · Retake anytime</p>
+        <p class="small muted">${questions.length} questions · ${Math.ceil(questions.length*.75)} correct without hints to pass · ${passed} / ${sets.length} sets passed</p>
+        ${passed>0 && sets.length>1?`<details class="revisit-course-sets"><summary>Revisit a passed set</summary><div>${sets.slice(0,passed).map((_,i)=>`<button class="secondary" data-action="repeat-course-set" data-repeat-set="${i}">Set ${i+1}</button>`).join('')}</div></details>`:''}
+        ${lessonId==='dual'?optionalDualPractice(state.era):''}
         ${learningGuideLinks()}
       </section>`;
   }
-return `${heading('YOUR FIRST STEP TO CONFIDENT BATTLES','Ground Zero','Start with the basics. Add a few types at a time. You don’t need to know anything yet.')}${learningGuideLinks()}<div class="notice">${icon('info')} Using ${ERAS[state.era].name}: ${typeText(ERAS[state.era].description)}</div><div class="lesson-grid">${LESSONS.map((l,i)=>{const available=lessonQuestions(l,state.era).length>0,complete=bucket().lessons.includes(l.id);return `<button class="lesson-card ${complete?'completed':''}" data-lesson="${l.id}" ${available?'':'disabled'}><div class="card-top"><span class="lesson-number">${complete?icon('check'):String(i+1).padStart(2,'0')}</span><span class="pill">${complete?'COMPLETE':!available?'NOT IN THIS ERA':l.tag}</span></div>${typeCast(l.types.slice(0,3),'lesson-card-cast')}<h3>${l.title}</h3><p>${typeText(l.description)}</p><div class="card-bottom"><span>${available?lessonQuestions(l,state.era).length+' guided questions':'Switch to Gen II–V or Gen VI+'}</span>${icon('arrow')}</div></button>`;}).join('')}</div>`;}
+return `${heading('YOUR FIRST STEP TO CONFIDENT BATTLES','Ground Zero','Learn every attacking type against every single defending type, a few questions at a time. Finish by putting two defending types together.')}${learningGuideLinks()}<div class="notice">${icon('info')} Using ${ERAS[state.era].name}: ${typeText(ERAS[state.era].description)}</div>${courseChapterCards()}`;}
 function practice(){if(session?.reviewIndex!=null)return lessonReviewView();if(session)return sessionView(); const s=stats(bucket(),state.era);return `${heading('A LITTLE PRACTICE. A LOT OF CONFIDENCE.','The practice arena','Choose your focus. Every answer comes with an explanation, and every mistake helps shape your next practice.')}<div class="practice-banner">${sprite(6,'banner-pokemon','')}<div><h3>Your next battle is with yourself.</h3><p>No timers. No lost lives. Just one better instinct at a time.</p></div><span class="pill">${ERAS[state.era].short} RULES</span></div>${dailyCard()}<div class="mode-grid">${modeCard('moves','bolt','Pick the move','Choose a verified move with the best type advantage.','8 BATTLES')}${modeCard('attack','swords','Attack matchups','You use a move. Predict the damage.','10 QUESTIONS')}${modeCard('defense','shield','Defend your Pokémon','Recognize incoming weaknesses and resistances.','10 QUESTIONS')}${modeCard('immunity','ghost','Immunity detective','Spot the attacks that fail—and the lookalikes that land.','MIXED MATCHUPS')}${modeCard('dual','grid','Double-type thinking','Multiply two types: 4×, ¼×, and everything between.','LEVEL UP')}${modeCard('review','clock','Your personal review','Revisit missed answers and matchups due for review.',`${s.due} READY`)}${modeCard('challenge','trophy','Type hero challenge','20 mixed questions. No hints. Earn your badge with 16 correct.','FINAL BOSS')}</div><div class="notice">${icon('info')} Practice covers all ${s.total} single-type matchups, including neutral results. New and missed matchups receive extra attention. Mastery needs three unaided correct answers and a recall after at least 12 hours.</div>`;}
 
 function questionHint(question, era) {
@@ -323,7 +357,7 @@ function lessonReviewView() {
       </div>
     </section>`;
 }
-function startSession(mode,lesson=null,custom=null,focusType=null) {
+function startSession(mode,lesson=null,custom=null,focusType=null,courseSet={}) {
   syncProgress();
   const era = state.era;
   let nextSession;
@@ -331,11 +365,23 @@ function startSession(mode,lesson=null,custom=null,focusType=null) {
     nextSession = makeDailySession(era);
   } else {
     let questions = custom;
-    if (lesson) questions = lessonQuestions(lesson,era);
+    let index;
+    const applications = courseSet.dualSet != null;
+    if (lesson) {
+      const sets = applications ? dualApplicationSets(era) : chapterSets(lesson.id,era);
+      const passed = applications ? bucket().dualSets ?? 0 : passedLessonSets(bucket(),lesson.id,era);
+      index = courseSet.dualSet ?? courseSet.lessonSet ?? (passed < sets.length ? passed : 0);
+      if (!Number.isInteger(index) || !sets[index] || index>passed) {
+        toast('Open the current set in Ground Zero to continue.'); return;
+      }
+      questions = sets[index];
+    }
     else if (mode === 'moves') questions = buildMoveSession(era,bucket());
     else if (mode === 'focus') questions = buildStudySession(era,bucket());
     else if (mode === 'challenge') questions = [...buildSession('attack',era,bucket(),14),...buildSession('dual',era,bucket(),6)];
     nextSession = makeSession(mode,era,questions ?? buildSession(mode,era,bucket()),lesson?.id ?? null,focusType);
+    if (applications) nextSession.dualSet=index;
+    else if (index>0) nextSession.lessonSet=index;
   }
   if (!nextSession.questions.length) {
     if (mode === 'focus') { openLesson(LESSONS[0].id); return; }
@@ -435,8 +481,27 @@ function nextCourseLesson(lessonId, course) {
   return course.available[course.available.findIndex(item => item.id === lessonId) + 1];
 }
 
-function lessonResultActions(lesson, passed) {
+function lessonResultActions(lesson, round, passed) {
   const course = courseStatus(bucket(), state.era);
+  const completed = passedLessonSets(bucket(),lesson.id,state.era);
+  const sets = chapterSets(lesson.id,state.era);
+  const applications = round.dualSet!=null;
+  const saved = applications ? bucket().dualSets ?? 0 : completed;
+  if (saved < (round.dualSet ?? round.lessonSet ?? 0)) {
+    return `<button class="primary" data-action="${applications?'next-dual-set':'next-lesson-set'}">Continue with set ${saved+1} ${icon('arrow')}</button>`;
+  }
+  if (round.dualSet!=null) {
+    const next = bucket().dualSets ?? 0;
+    const more = next<dualApplicationSets(state.era).length;
+    const advance=passed && more ? `<button class="primary" data-action="next-dual-set">Continue dual set ${next+1} ${icon('arrow')}</button>` : '';
+    return advance+`<button class="${passed?'secondary':'primary'}" data-action="retry-lesson-set">Retry this set</button>
+      <button class="secondary" data-lesson="dual">Back to the dual-type dojo</button>`;
+  }
+  if (completed<sets.length && (passed || (round.lessonSet ?? 0)>0 || sets.length>1)) {
+    const advance = passed ? `<button class="primary" data-action="next-lesson-set">Start set ${completed+1} ${icon('arrow')}</button>` : '';
+    return advance+`<button class="${passed?'secondary':'primary'}" data-action="retry-lesson-set">Retry this set</button>
+      <button class="secondary" data-lesson="${lesson.id}">${passed?'Study the next set':'Reread this lesson'}</button>`;
+  }
   const next = nextCourseLesson(lesson.id, course);
   const nextClass = passed ? 'primary' : 'secondary';
   let onward = '';
@@ -460,16 +525,24 @@ function resultView(round) {
   const comparison = history.find(Boolean);
   const required = challenge ? CHALLENGE_PASS : Math.ceil(total * .75);
   const passed = unaided >= required;
-  let title = lesson ? esc(lesson.title)+(passed?' · Lesson complete':' · Quiz results') : 'Round complete';
+  const applied = round.dualSet!=null;
+  const setNumber = (round.dualSet ?? round.lessonSet ?? 0)+1;
+  const complete = lesson && courseStatus(bucket(),state.era).completed.some(l=>l.id===lesson.id);
+  let title = lesson ? (applied?'Dual practice':esc(lesson.title))+
+    (passed?(complete&&!applied?' · Lesson complete':` · Set ${setNumber} passed`):' · Quiz results') : 'Round complete';
   if (challenge) title = passed ? 'Type Hero badge earned!' : 'Type Hero challenge results';
   let notice = '';
-  if (lesson && !passed) {
-    const message = bucket().lessons.includes(lesson.id)
-      ? 'Your completion from an earlier round is saved.'
-      : `You need ${required} of ${total} correct without hints in one round to complete this lesson.`;
-    notice = `<div class="notice">${message}</div>`;
+  if (lesson) {
+    const count = applied ? dualApplicationSets(state.era).length : chapterSets(lesson.id,state.era).length;
+    const earned = applied ? bucket().dualSets ?? 0 : passedLessonSets(bucket(),lesson.id,state.era);
+    const resetDuringSet = earned < setNumber-1;
+    if (resetDuringSet) title = `Set ${setNumber} · Quiz results`;
+    const message = resetDuringSet ? `Your saved course progress changed during this quiz. Continue with set ${earned+1}. ` :
+      passed ? '' : earned>=setNumber ? 'Your completion from an earlier round is saved. ' :
+      `You need ${required} of ${total} correct without hints in one round to complete this ${count===1?'lesson':'set'}. `;
+    notice = `<div class="notice">${message}${earned} / ${count} ${applied?'optional dual sets':'chapter sets'} passed.</div>`;
   }
-  let actions = lesson ? lessonResultActions(lesson, passed) : `<button class="primary" data-action="again">Practice again ${icon('arrow')}</button>`;
+  let actions = lesson ? lessonResultActions(lesson, round, passed) : `<button class="primary" data-action="again">Practice again ${icon('arrow')}</button>`;
   if (round.originalRound) {
     title = correct === total ? 'You corrected every miss!' : 'Retake complete';
     actions = '<button class="secondary" data-action="original-results">Back to original results</button>';
@@ -496,7 +569,7 @@ const q = x.questions[x.index], move = moveExample(q.a, state.era);
 const attacker = byId(move?.pokemonId) ?? representative(q.a, state.era);
 const defender = pokemonForTypes(q.ds, state.era);
 const defending = x.mode === 'defense';
-const label = x.lesson ? 'GROUND ZERO' : x.mode === 'daily' ? 'DAILY GYM · '+x.dailyDay+' UTC' : x.mode === 'challenge' ? 'TYPE HERO CHALLENGE' : x.mode === 'focus' ? 'YOUR STUDY PLAN' : x.mode === 'immunity' ? 'IMMUNITY DETECTIVE' : x.mode.toUpperCase()+' PRACTICE';
+const label = x.lesson ? (x.dualSet!=null?'DUAL PRACTICE · SET '+(x.dualSet+1):'GROUND ZERO · SET '+((x.lessonSet??0)+1)) : x.mode === 'daily' ? 'DAILY GYM · '+x.dailyDay+' UTC' : x.mode === 'challenge' ? 'TYPE HERO CHALLENGE' : x.mode === 'focus' ? 'YOUR STUDY PLAN' : x.mode === 'immunity' ? 'IMMUNITY DETECTIVE' : x.mode.toUpperCase()+' PRACTICE';
 return `${questionHeader(label)}<section class="battle-panel">
   <div class="eyebrow">${defending?'SPOT THE INCOMING DAMAGE':x.mode==='immunity'?'IMMUNE OR JUST A LOOKALIKE?':'CALL THE MATCHUP'}</div>
   <h1>${defending?'How much damage does your Pokémon take?':'How effective is this attack?'}</h1>
@@ -651,6 +724,9 @@ function chartLessonReturn() {
   if (session) {
     const index = session.reviewIndex ?? session.index;
     position = index === session.questions.length ? 'Results' : `${session.reviewIndex == null ? 'Question' : 'Review question'} ${index + 1} of ${session.questions.length}`;
+    const round = session.originalRound ?? session;
+    if (round.dualSet!=null) position=`Dual set ${round.dualSet+1} · ${position}`;
+    else if (round.lessonSet!=null) position=`Set ${round.lessonSet+1} · ${position}`;
   } else if (lessonId === 'graduation') position = 'Course complete';
   return `<div class="chart-lesson-return"><div><small>Ground Zero · ${position}</small><strong>${lesson?.title ?? 'Graduation'}</strong></div><button class="secondary" data-nav="${session ? 'practice' : 'learn'}">Return to Ground Zero ${icon('arrow')}</button></div>`;
 }
@@ -822,7 +898,7 @@ async function importProgress(input) {
   input.value = '';
   let imported;
   try {
-    if (file.size > 2000000) throw new Error('Backup is too large.');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Backup is too large.');
     imported = validateState(JSON.parse(await file.text()));
   } catch (error) {
     toast('Could not import: '+error.message);
@@ -925,7 +1001,12 @@ if(action==='undo-reset')undoReset();
 if(action==='motion'){settings.motion=!settings.motion;saveSettings();render('[data-action="motion"]');toast(animationEnabled()?'Your Pokémon are ready to move!':'Sprites paused. Take your time, trainer.');}
 if(action==='continue'||action==='graduation'){sounds.play('start');openLesson(courseStatus(bucket(),state.era).next?.id||'graduation');}
 if(action==='lessons')openLesson(null);
-if(action==='lesson-start')startSession('lesson',LESSONS.find(l=>l.id===lessonId));
+if(action==='lesson-start'||action==='next-lesson-set')startSession('lesson',LESSONS.find(l=>l.id===lessonId));
+if(action==='repeat-course-set')startSession('lesson',LESSONS.find(l=>l.id===lessonId),null,null,{lessonSet:Number(e.target.closest('[data-repeat-set]').dataset.repeatSet)});
+if(action==='dual-applications'||action==='next-dual-set'){
+  const completed=bucket().dualSets??0;
+  startSession('lesson',LESSONS.find(l=>l.id==='dual'),null,null,{dualSet:completed<dualApplicationSets(state.era).length?completed:0});
+}
 if (action === 'previous-lesson') {
   const lesson = previousLesson();
   if (lesson) openLesson(lesson.id);
@@ -974,7 +1055,10 @@ if (action === 'original-results' && session?.originalRound) {
   session = session.originalRound;
   renderQuizStep();
 }
-if(action==='again'){const {mode,lesson,focusType}=session;startSession(mode,lesson?LESSONS.find(l=>l.id===lesson):null,focusType?pairsFor(state.era).filter(q=>q.a===focusType):null,focusType);}
+if(action==='again'||action==='retry-lesson-set'){
+  const {mode,lesson,focusType,lessonSet=0,dualSet}=session;
+  startSession(mode,lesson?LESSONS.find(l=>l.id===lesson):null,focusType?pairsFor(state.era).filter(q=>q.a===focusType):null,focusType,{lessonSet,dualSet});
+}
 if (action === 'next-lesson') {
   const course = courseStatus(bucket(), state.era);
   const next = nextCourseLesson(session.lesson, course);
@@ -1080,7 +1164,7 @@ render();
 function evolutionCard(){
  const line=EVOLUTIONS[settings.buddy];if(!line)return '<p class="small muted">Choose a starter buddy to unlock learning evolutions.</p>';
  const stage=evolutionStage(bucket()),recall=Object.values(bucket().records).filter(r=>r.retained&&r.streak>=3).length;
- return `<div class="evolution-card"><b>${buddy().name} · ${stage===2?'Fully evolved!':'Growing with you'}</b><div class="evolution-line">${line.map(([id,name],i)=>`<span class="${i>stage?'evolution-locked':''}">${sprite({id,name},'',name)}<small>${name}${i>stage?' · Locked':''}</small></span>`).join('')}</div><p>${stage===0?`${Math.min(2,bucket().lessons.length)} / 2 lessons complete to evolve.`:stage===1?`${Math.min(5,bucket().lessons.length)} / 5 lessons and ${Math.min(10,recall)} / 10 mastered matchups to evolve again.`:'Your learning has unlocked the whole evolution line.'}</p><small>Mastery includes recall after 12 hours. Rewards belong to this era and stay earned until an era reset. These are study milestones, not in-game evolution rules.</small></div>`;
+ return `<div class="evolution-card"><b>${buddy().name} · ${stage===2?'Fully evolved!':'Growing with you'}</b><div class="evolution-line">${line.map(([id,name],i)=>`<span class="${i>stage?'evolution-locked':''}">${sprite({id,name},'',name)}<small>${name}${i>stage?' · Locked':''}</small></span>`).join('')}</div><p>${stage===0?`${Math.min(2,bucket().lessons.length)} / 2 chapter opening quizzes passed to evolve.`:stage===1?`${Math.min(5,bucket().lessons.length)} / 5 chapter opening quizzes and ${Math.min(10,recall)} / 10 mastered matchups to evolve again.`:'Your learning has unlocked the whole evolution line.'}</p><small>Mastery includes recall after 12 hours. Rewards belong to this era and stay earned until an era reset. These are study milestones, not in-game evolution rules.</small></div>`;
 }
 function dailyCard(){const day=dayKey(),score=bucket().daily?.[day];return `<section class="daily-gym"><div class="daily-emblem">${sprite(149,'','')}${icon('trophy')}</div><div><span class="eyebrow">DAILY GYM · ${day} UTC</span><h2>Five matchups. One daily challenge.</h2><p>Face Dragonite’s mixed-type test: advantages, resistances, immunity, neutral damage, and a dual type. Same questions for everyone using ${ERAS[state.era].short}.</p><small>${score===undefined?'No hints. Your first completed score is saved.':`First completed score: ${score} / 5. Replays are practice.`} New challenge at midnight UTC. No streak to lose.</small></div><button class="primary" data-mode="daily">${score===undefined?'Enter the daily gym':'Replay today’s gym'} ${icon('arrow')}</button></section>`;}
 function dailyResult(day){

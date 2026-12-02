@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {freshState,recordAnswer,resetProgress,restoreProgress,validateResetBackup} from '../src/progress.js';
+import {freshState,recordAnswer,resetProgress,restoreProgress,validateResetBackup,validateState} from '../src/progress.js';
 import {LESSONS} from '../src/data.js';
 function studiedState(){const s=freshState();for(const era of ['1','2','6']){s.eras[era].lessons=[LESSONS[0].id];recordAnswer(s.eras[era],'Water>Fire',true);}return s;}
 test('Restarting lessons returns Ground Zero to the beginning while retaining practice and other eras',()=>{
@@ -27,4 +27,22 @@ test('Invalid reset backups cannot overwrite learning history',()=>{
   assert.throws(()=>restoreProgress(state,{era:'6',scope:'era',bucket:{xp:-10}}));
   assert.throws(()=>validateResetBackup({era:'6',scope:'everything'}));
   assert.deepEqual(state,before);
+});
+
+test('Chapter reset and undo carry required and optional sets with the original era',()=>{
+  const state=studiedState(),bucket=state.eras['6'];
+  bucket.lessons.push('strange');
+  bucket.lessonSets={strange:2};
+  bucket.dualSets=3;
+  const before=validateState(state);
+  const backup=validateResetBackup(resetProgress(state,'6','lessons'));
+  assert.equal(bucket.lessonSets,undefined);
+  assert.equal(bucket.dualSets,undefined);
+  restoreProgress(state,backup);
+  assert.deepEqual(validateState(state),before);
+  for (const progress of [{lessonSets:{later:2}},{lessonSets:{strange:200}},{dualSets:325}]) {
+    const invalid=structuredClone(state);
+    Object.assign(invalid.eras['6'],progress);
+    assert.throws(()=>validateState(invalid),/set progress/);
+  }
 });

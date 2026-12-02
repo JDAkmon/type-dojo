@@ -7,6 +7,8 @@ import './training-code.test.js';
 import './training-snapshot.test.js';
 import './checkpoint-matrix.test.js';
 import './course-checkpoint.test.js';
+import './course-set-checkpoint.test.js';
+import './curriculum.test.js';
 import './journey.test.js';
 import './pokemon.test.js';
 import './moves.test.js';

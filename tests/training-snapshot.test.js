@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {LESSONS, dualEffectiveness} from '../src/data.js';
+import {chapterSets} from '../src/curriculum.js';
 import {BATTLE_SETS} from '../src/battle-data.js';
 import {buildMoveSession} from '../src/battles.js';
 import {buildSession, buildStudySession, freshState, lessonQuestions, recordAnswer, validateState} from '../src/progress.js';
@@ -161,6 +162,9 @@ test('Legacy progress normalizes through the normal save validator; all seven ro
     assert.equal(saved.state.eras['1'].records['Fire>Grass+Water'].retained, true);
   }
   state.eras['6'].lessons = LESSONS.map(l => l.id);
+  assert.equal(assertTransfer({state,view:'chart',lessonId:'graduation'}).lessonId, 'elements', 'Old graduation continues in the expanded course');
+  state.eras['6'].lessonSets = Object.fromEntries(LESSONS
+    .map(l => [l.id,chapterSets(l.id,'6').length]).filter(([,count]) => count > 1));
   assert.equal(assertTransfer({state,view:'chart',lessonId:'graduation'}).lessonId, 'graduation');
 });
 

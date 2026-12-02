@@ -99,7 +99,7 @@ test('Restoring merged chapter credit leaves local history and other eras alone,
   const result = prepareCheckpoint(device, checkpoint);
   assert.deepEqual(device, before);
   assert.equal(result.state.era, '2');
-  assert.equal(result.lessonId, 'physical');
+  assert.equal(result.lessonId, 'elements', 'The local opening quiz counts as the first set in this chapter');
   assert.equal(result.session, null);
   assert.deepEqual(result.state.eras['2'], {
     ...before.eras['2'], lessons:['elements','basics','strange'], buddyStage:1
@@ -117,7 +117,7 @@ test('Legacy Gen I extra completions are excluded from codes and local credit su
   assert.equal(landing.completed.includes('later'), false);
   assert.equal(landing.completed.length, 5);
   assert.equal(landing.lesson, null);
-  assert.equal(prepareCheckpoint(freshState(), landing).lessonId, 'graduation');
+  assert.equal(prepareCheckpoint(freshState(), landing).lessonId, 'elements');
   assert.deepEqual(prepareCheckpoint(state, landing).state.eras['1'].lessons, state.eras['1'].lessons);
 });
 
@@ -158,10 +158,10 @@ test('Passing or failing the final question, including a failed retake, gives a 
           round.answered = false;
         }
         const {checkpoint} = captureCheckpoint(state, round.lesson, round);
-        assert.equal(checkpoint.lesson, unaided === 5 ? null : 'later');
+        assert.equal(checkpoint.lesson, 'later');
         assert.equal(checkpoint.completed.includes('later'), alreadyCompleted || unaided === 5);
         assert.equal(checkpoint.answers, null);
-        assert.equal(prepareCheckpoint(freshState(), checkpoint).lessonId, unaided === 5 ? 'basics' : 'later');
+        assert.equal(prepareCheckpoint(freshState(), checkpoint).lessonId, 'later');
       }
     }
   }

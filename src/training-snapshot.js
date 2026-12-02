@@ -37,8 +37,12 @@ export function restoreTrainingSnapshot(raw) {
     if (session.era !== state.era || lessonId !== courseLesson ||
         (view !== 'practice' && !(reference(view) && courseLesson))) invalid();
   } else if (lessonId !== null) {
-    const course = courseStatus(state.eras[state.era], state.era);
-    if (!reading(view) || !(lessonId === 'graduation' ? course.graduated : course.available.some(l => l.id === lessonId))) invalid();
+    const bucket = state.eras[state.era];
+    const course = courseStatus(bucket, state.era);
+    if (!reading(view)) invalid();
+    if (lessonId === 'graduation' && !course.graduated && course.available.every(l => bucket.lessons.includes(l.id))) {
+      lessonId = course.next.id; // A previous course graduate can continue with the newly added sets.
+    } else if (!(lessonId === 'graduation' ? course.graduated : course.available.some(l => l.id === lessonId))) invalid();
   }
   const eraTrainer = validateDrill(raw.eraTrainer);
   if (view === 'generations' && !eraTrainer) invalid();

@@ -112,7 +112,7 @@ test('A Ground Zero checkpoint opened in a retake returns to the same course des
     const capture = captureCheckpoint(state,null,retake);
     assert.deepEqual(capture,original);
     const restored = prepareCheckpoint(freshState(),capture.checkpoint);
-    assert.equal(restored.lessonId,misses.length === 3 ? lesson.id : LESSONS[0].id);
+    assert.equal(restored.lessonId,lesson.id, 'A passed opening set continues into this chapter’s next set');
     assert.equal(restored.session,null);
   }
 });

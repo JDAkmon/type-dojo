@@ -16,7 +16,7 @@ Progress stays in each browser's local storage. Your localhost save and the host
 
 Open **Checkpoint** in the top banner to continue on another device. Both codes work offline and stay valid until you choose a newer one.
 
-- **Quick lesson code** gives you eight characters to type by hand. It carries one era’s completed Ground Zero chapters and lesson position, including first answers and hint use in an unfinished quiz. The receiving device keeps its own XP and tricky-match history and adds the completed chapters.
+- **Quick lesson code** carries one era’s passed Ground Zero sets and your place in a quiz, including first answers and hint use. The original eight-character codes still resume the opening quizzes. Progress through additional sets uses a longer code. The receiving device keeps its XP and tricky-match history.
 - **Full training code** is for copying and pasting. It carries the records behind **Practice my tricky types** across all three eras, including dual matchups, move-choice misses, hints, mastery, review dates and XP. It also carries the current training screen, unfinished quiz, retries, retakes, and generation drill. Its length grows with your training history. Sound, motion and buddy preferences stay on each device.
 
 On the receiving device, enter either code, preview its destination, then choose **Resume training**. A full restore replaces the receiving device’s training history and this tab’s round and generation drill. Copy the receiving device's own full code first to keep a separate copy. Generate a fresh code after your next session to carry those answers back.
@@ -39,9 +39,10 @@ The app has no dependencies and makes no external requests. Everything works wit
 
 ## Learn from zero to hero
 
-- **Ground Zero:** six guided chapters, from the Fire/Water/Grass triangle to dual-type multiplication. Read first, practice second. A lesson completes at 75% correct without hints. The later-types chapter is unavailable in Generation I. Completing every available chapter opens graduation and the Type Hero challenge, with an option to revisit lessons.
+- **Ground Zero** teaches all 225 Gen I, 289 Gen II–V, or 324 Gen VI+ single-type matchups in scored chapter sets. Both attack directions and neutral matchups are included. Each set has up to eight questions. Pass every required set in a chapter with 75% correct on unaided first answers to complete it. Earlier chapter passes count toward each opening set. Finishing all available chapters opens graduation and the Type Hero challenge.
 - Open **Lesson type chart** in a chapter to look up its attackers and defenders under the selected game rules. The dual-type chapter shows how the two multipliers combine for each target.
-- In **Predict the damage**, Chapter 4 asks how Poison attacks affect Grass. Chapter 5 adds Poison and Dark attacks against Fairy when you select Gen VI+. Open a matchup to check your prediction and read its memory hook.
+- Chapter 4’s second scored set teaches Poison attacking Grass (2×). Chapter 5’s second scored set in Gen VI+ teaches Poison attacking Fairy (2×) and Dark attacking Fairy (½×). The lesson notes include each example and its memory hook.
+- Chapter 6 teaches how to combine two defending types. **Practice every dual typing** offers a separate sequence covering every attack against every real dual typing, including 2,592 combinations in Gen VI+. Its saved set count is independent of graduation.
 - After a quiz, choose **Retake missed questions** to practice just the matchups you answered incorrectly on your first try. This is unscored practice. You can return to the original results or repeat any questions you miss again.
 - **Practice arena:** attack matchups, incoming damage, immunity detective, dual types, adaptive review, move-choice battles, and a 20-question challenge without hints. Immunity detective mixes immune attacks with similar attacks that land. Number keys answer; Enter advances after feedback when focus is outside a button.
 - **Pick the move:** eight battles with three or four damaging moves verified for the exact Pokémon and a named game. Choose the highest type multiplier; tied best moves count equally. Feedback reveals every option's multiplier and learnset sources. Power, STAB, stats, abilities, and move effects are excluded. Battle scores persist separately from multiplier accuracy/mastery; a missed choice adds the selected matchup to focused practice without counting as a wrong numerical answer.
@@ -84,7 +85,7 @@ Remakes follow the generation in which the remake was released. For example, Fir
 
 “Continue your journey” depends on completed Ground Zero chapters for the selected game era. On **Overview**, choose **Restart journey** below the study-buddy picker:
 
-- **Ground Zero lessons only** clears completed chapters and returns the journey button to **Start from Ground Zero**, retaining practice answers, mastery, reviews, XP, and training days.
+- **Ground Zero lessons only** clears passed chapter and optional dual sets and returns the journey button to **Start from Ground Zero**, retaining practice answers, mastery, reviews, XP, and training days.
 - **All progress in this era** clears all of the above for the selected era. The same choice is available through **My progress → Reset this era**.
 
 Both choices preserve the other game eras and your study buddy/settings. **Undo last reset** restores the most recent saved copy, even after refreshing. Undoing a lessons-only restart preserves practice earned since the restart. Undoing a full era reset replaces any new progress in that era with the pre-reset copy; its confirmation explains this. Export a backup from My progress if you want to retain multiple snapshots. Progress changes sync between open tabs of the same origin. Each tab keeps its own active quiz and selected era; another tab’s generation selection does not end your session.
@@ -111,6 +112,7 @@ Mastery counts every single-type cell, including neutral cells: 225, 289, or 324
 index.html          Accessible app shell
 server.js           Local static server (Node built-ins only)
 src/data.js         Chart rules, generation overrides, mnemonics, lessons
+src/curriculum.js   Required Ground Zero sets and optional dual-type sets
 src/progress.js     Adaptive sessions, mastery, save validation
 src/matchup.js      Shared canonical matchup keys
 src/battles.js      Verified move-choice sessions and mistake explanations
@@ -165,7 +167,7 @@ This is an unofficial fan learning tool. Pokémon images, names, and associated 
 
 The Overview and arena offer a five-question Daily Gym, identical for everyone in the same chart era and UTC date. Four single-type questions cover 0×, ½×, 1× and 2×; one question uses two defending types. The versioned seeded shuffle does not use personal progress. There are no hints. Only the first completed score for each era/date is kept; replays still give normal practice feedback. Copy daily score shares text and the public site URL, without uploading progress. An unfinished quiz keeps its original UTC date through midnight and reloads.
 
-Bulbasaur, Charmander and Squirtle evolve after two completed lessons, then after five lessons plus ten mastered matchups (including delayed recall). These are learning rewards, not game evolution requirements. Evolution rewards are shared by the starter choices within each era, and stay earned even after mistakes or a lessons-only restart. An entire-era reset clears rewards and daily scores; undo restores them. Existing progress qualifies automatically. Pikachu and Eevee remain available as unevolving companions. Evolution art is served locally in animated and still forms.
+Bulbasaur, Charmander and Squirtle evolve after passing two chapter opening quizzes, then after five opening quizzes plus ten mastered matchups (including delayed recall). These are learning rewards, not game evolution requirements. Evolution rewards are shared by the starter choices within each era, and stay earned even after mistakes or a lessons-only restart. An entire-era reset clears rewards and daily scores; undo restores them. Existing progress qualifies automatically. Pikachu and Eevee remain available as unevolving companions. Evolution art is served locally in animated and still forms.
 
 ### Readable learning guides
 

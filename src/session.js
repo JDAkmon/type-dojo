@@ -1,7 +1,8 @@
 import {dayKey,dailyQuestions} from './journey.js';
 import {ERAS, LESSONS, typesFor, dualEffectiveness} from './data.js';
 import {matchupKey} from './matchup.js';
-import {lessonQuestions, studiedMatchups, recordChallenge, CHALLENGE_SIZE} from './progress.js';
+import {studiedMatchups, recordChallenge, passLessonSet, CHALLENGE_SIZE} from './progress.js';
+import {chapterSets, dualApplicationSets} from './curriculum.js';
 import {BATTLE_SETS} from './battle-data.js';
 import {byId, pokemonTypes} from './pokemon.js';
 
@@ -11,6 +12,15 @@ const modes = ['lesson','attack','defense','immunity','dual','review','challenge
 
 export function makeSession(mode, era, questions, lesson = null, focusType = null, dailyDay = null) {
   return {dailyDay, mode, era, questions, lesson, focusType, index:0, reviewIndex:null, retry:null, answers:[], hint:false, answered:false, finalized:false};
+}
+
+export function questionsForLessonSet(lessonId, era, {lessonSet, dualSet} = {}) {
+  if (dualSet !== undefined) {
+    if (lessonId !== 'dual' || lessonSet !== undefined || !Number.isInteger(dualSet) || dualSet < 0) return undefined;
+    return dualApplicationSets(era)[dualSet];
+  }
+  if (lessonSet !== undefined && (!Number.isInteger(lessonSet) || lessonSet < 1)) return undefined;
+  return chapterSets(lessonId, era)[lessonSet ?? 0];
 }
 
 // Older study plans could queue the entire chart. Keep each scored answer
@@ -69,8 +79,9 @@ export function finalizeSession(session, bucket, now = Date.now()) {
   const correct = session.answers.filter(a => a.correct && !a.assisted).length;
   if (session.mode === 'daily') {bucket.daily ||= {}; if(!Object.hasOwn(bucket.daily,session.dailyDay))bucket.daily[session.dailyDay]=correct;}
   if (session.mode === 'challenge') recordChallenge(bucket, correct, now);
-  if (session.lesson && correct / session.questions.length >= .75 && !bucket.lessons.includes(session.lesson)) {
-    bucket.lessons.push(session.lesson);
+  if (session.lesson && correct / session.questions.length >= .75) {
+    if (session.dualSet === undefined) passLessonSet(bucket, session.lesson, session.era, session.lessonSet ?? 0);
+    else if (session.dualSet === (bucket.dualSets ?? 0)) bucket.dualSets = session.dualSet + 1;
   }
   session.finalized = true;
   return true;
@@ -102,8 +113,10 @@ function readRound(value) {
   });
   if (new Set(questions.map(q => mode === 'moves' ? `${q.pokemonId}:${q.targetId}` : q.key)).size !== questions.length) throw new Error('Repeated question.');
   if (lesson) {
-    const expected = lessonQuestions(lesson,era);
-    if (expected.length !== questions.length || questions.some(q => !expected.some(e => e.key === q.key))) throw new Error('Invalid lesson.');
+    const expected = questionsForLessonSet(lesson.id, era, value);
+    if (!expected || expected.length !== questions.length || questions.some(q => !expected.some(e => e.key === q.key))) throw new Error('Invalid lesson.');
+  } else if (value.lessonSet !== undefined || value.dualSet !== undefined) {
+    throw new Error('Invalid lesson set.');
   }
   if (mode === 'daily') {
     const saved = JSON.stringify(questions);
@@ -129,6 +142,8 @@ function readRound(value) {
   });
   if (finalized !== (answers.length === questions.length)) throw new Error('Invalid completion state.');
   const session = {...makeSession(mode,era,questions,lesson?.id || null,value.focusType || null,mode==='daily'?value.dailyDay:null), index, reviewIndex, answered, hint, finalized, answers};
+  if (value.lessonSet !== undefined) session.lessonSet = value.lessonSet;
+  if (value.dualSet !== undefined) session.dualSet = value.dualSet;
   if (hint && value.revealed === true) session.revealed = true;
   if (value.retry != null) {
     if (!canRetry(session)) throw new Error('Invalid retry position.');

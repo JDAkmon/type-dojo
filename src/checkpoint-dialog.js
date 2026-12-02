@@ -17,7 +17,9 @@ function destination({state, lessonId, session, view, eraTrainer}) {
     const title = session.originalRound ? 'Missed-question retake' : lesson?.title ?? (session.mode === 'focus' ? 'Tricky types' : 'Practice');
     const cursor = session.reviewIndex ?? session.index;
     const position = cursor === session.questions.length ? 'Results' : `Question ${cursor + 1} of ${session.questions.length}`;
-    return `${era} · ${title} · ${position}`;
+    const set = session.dualSet !== undefined ? ` · Dual practice set ${session.dualSet + 1}` :
+      session.lessonSet !== undefined ? ` · Set ${session.lessonSet + 1}` : '';
+    return `${era} · ${title}${set} · ${position}`;
   }
   const place = lesson?.title ? `${lesson.title} · Lesson notes` : lessonId === 'graduation' ? 'Ground Zero graduation' : view === 'practice' ? 'Practice arena' : 'Ground Zero';
   return `${era} · ${place}`;
@@ -77,7 +79,8 @@ export function showCheckpointDialog({dialog, current, fullSnapshot, preview, re
     }
     find('.checkpoint-scope').textContent = full
       ? 'Copy and paste to carry tricky matchups, XP, reviews and progress in every era, plus your current round and generation drill.'
-      : 'Eight characters you can type by hand. Carries completed chapters and your place in one Ground Zero course. Choose Full training code for tricky-match history.';
+      : 'Type this code on another device to carry your passed sets and place in this Ground Zero course. Choose Full training code for tricky-match history.';
+    output.classList.toggle('set-checkpoint', !full && quick.startsWith('G2-'));
     output.value = '';
     copy.disabled = true;
     status.textContent = full ? 'Preparing code…' : '';
@@ -90,7 +93,7 @@ export function showCheckpointDialog({dialog, current, fullSnapshot, preview, re
       copy.disabled = false;
       status.textContent = '';
       find('.checkpoint-place').textContent = destination(snapshot);
-      if (!full && current.restartedLegacy) find('.checkpoint-place').append(' · This older quiz opens at the lesson notes.');
+      if (!full && current.restartedLegacy) find('.checkpoint-place').append(' · The quick code opens the lesson notes. The full code carries this quiz.');
     } catch (error) {
       if (generation === request) status.textContent = error.message;
     }
@@ -138,8 +141,9 @@ export function showCheckpointDialog({dialog, current, fullSnapshot, preview, re
       find('.checkpoint-chapters').textContent = `All three eras · ${count} recorded matchup${count === 1 ? '' : 's'}, including tricky-match history.`;
       find('.checkpoint-impact').textContent = 'Resuming replaces the training history on this device across all three eras and the round and generation drill in this tab. Copy your current full code first to keep both saves.';
     } else {
-      const count = incoming.completed.length;
-      find('.checkpoint-chapters').textContent = `This code carries ${count} completed ${count === 1 ? 'chapter' : 'chapters'}. You’ll also keep every chapter you’ve completed on this device.`;
+      const core = incoming.completed.reduce((count,id) => count + (incoming.lessonSets?.[id] ?? 1), 0);
+      const count = core + (incoming.dualSets ?? 0);
+      find('.checkpoint-chapters').textContent = `This code carries ${count} passed Ground Zero ${count === 1 ? 'set' : 'sets'}. Sets you’ve already passed on this device stay saved.`;
       find('.checkpoint-impact').textContent = hasActiveQuiz ? 'Resuming will replace the quiz open in this tab. Your recorded practice history stays saved.' : '';
     }
     find('.checkpoint-entry').hidden = true;

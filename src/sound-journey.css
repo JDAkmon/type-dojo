@@ -74,6 +74,7 @@
   letter-spacing: .09em;
 }
 #current-checkpoint { flex: 1 1 10.8ch; min-width: 10.8ch; background: transparent; border-color: transparent; padding-inline: 0; font-size: 1.25rem; }
+#current-checkpoint.set-checkpoint { flex-basis: 100%; min-width: 0; font-size: 1rem; }
 .checkpoint-copy { flex-shrink: 0; padding: 8px 10px; }
 .checkpoint-dialog .checkpoint-place, .checkpoint-dialog #checkpoint-help { margin: 4px 0 8px; }
 .checkpoint-form .primary { margin-top: 10px; }

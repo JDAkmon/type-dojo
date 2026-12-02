@@ -54,6 +54,12 @@
   border-radius: 10px;
 }
 .lesson-recall h3 { margin: 0; font-size: 16px; }
+.course-coverage { margin: 18px 0; color: #425942; font-size: 14px; }
+.course-extension { margin-top: 22px; border-top: 1px solid #c9d5b9; padding-top: 16px; }
+.course-extension p { margin: 7px 0 12px; line-height: 1.55; }
+.revisit-course-sets { margin: 12px 0; }
+.revisit-course-sets summary { cursor: pointer; }
+.revisit-course-sets > div { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 10px; }
 .lesson-recall p { margin: 4px 0; font-size: 14px; line-height: 1.55; }
 .lesson-recall details { border-top: 1px solid #d6e1ca; margin-top: 8px; }
 .lesson-recall summary { width: fit-content; padding: 9px 0 4px; cursor: pointer; font-weight: 650; }

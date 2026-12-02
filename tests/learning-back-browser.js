@@ -99,7 +99,7 @@ export async function runLearningBackBrowserTests(run, base) {
     await page.getByRole('heading', {name:'Expect the unexpected'}).waitFor();
     await page.getByRole('button', {name:'All lessons'}).click();
     await page.locator('[data-lesson="basics"]').click();
-    await page.getByRole('button', {name:'Try what you learned'}).click();
+    await page.getByRole('button', {name:'Start set 1'}).click();
     assert.equal(await page.getByRole('button', {name:'Previous question'}).count(), 0);
 
     const correct = (await readSession()).questions[0].value;

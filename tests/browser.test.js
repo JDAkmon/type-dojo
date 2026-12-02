@@ -2,6 +2,7 @@ import {runLearningBackBrowserTests} from './learning-back-browser.js';
 import {runCheckpointBrowserChecks} from './checkpoint-browser.js';
 import {runFullCheckpointChecks} from './full-checkpoint-browser.js';
 import {runLessonChartChecks} from './lesson-charts-browser.js';
+import {runCourseCoverageChecks} from './ground-zero-coverage-browser.js';
 import {runEraTrainerChecks} from './era-trainer-browser.js';
 import {runResultReviewChecks} from './result-review-browser.js';
 import assert from 'node:assert/strict';
@@ -11,8 +12,9 @@ import path from 'node:path';
 import {readFile, mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
-import {dualEffectiveness} from '../src/data.js';
-import {freshState,recordAnswer,STORAGE_KEY} from '../src/progress.js';
+import {dualEffectiveness,LESSONS} from '../src/data.js';
+import {chapterSets,dualApplicationSets} from '../src/curriculum.js';
+import {freshState,passLessonSet,recordAnswer,STORAGE_KEY} from '../src/progress.js';
 import {SESSION_KEY} from '../src/session.js';
 import {RECOVERY_KEY} from '../src/storage.js';
 
@@ -110,6 +112,7 @@ try{
   await runCheckpointBrowserChecks(run,base);
   await runFullCheckpointChecks(run,base);
   await runLessonChartChecks(run,base);
+  await runCourseCoverageChecks(run,base);
   await runEraTrainerChecks(run,base);
   await runLearningBackBrowserTests(run,base);
   await runResultReviewChecks(run,base);
@@ -321,6 +324,40 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(process.env.AUDIT_SCREENSHOTS){await mkdir(process.env.AUDIT_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.AUDIT_SCREENSHOTS,'mobile-library-fixed.png'),fullPage:true});}
   });
+  await run('A completed three-era course can import its own JSON export', async page => {
+    const state = freshState();
+    const now = Date.UTC(2026, 11, 1);
+    for (const [era, bucket] of Object.entries(state.eras)) {
+      for (const lesson of LESSONS) {
+        for (const [index, set] of chapterSets(lesson.id, era).entries()) {
+          for (const q of set) recordAnswer(bucket, q.key, true, false, now);
+          passLessonSet(bucket, lesson.id, era, index);
+        }
+      }
+      const sets = dualApplicationSets(era);
+      for (const set of sets) for (const q of set) recordAnswer(bucket, q.key, true, false, now);
+      bucket.dualSets = sets.length;
+    }
+    await page.goto(base + 'privacy.html');
+    await page.evaluate(({key, state}) => localStorage.setItem(key, JSON.stringify(state)), {key:STORAGE_KEY, state});
+    await page.goto(base + '#learn');
+    await page.getByRole('button', {name:'Save', exact:true}).click();
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', {name:'Export backup'}).click();
+    const file = await (await pending).path();
+    const bytes = await readFile(file);
+    assert.ok(bytes.length > 2_000_000, 'Complete Ground Zero exports exceed the old import limit');
+    const expected = JSON.parse(bytes);
+    await page.evaluate(key => localStorage.removeItem(key), STORAGE_KEY);
+    await page.reload();
+    await page.getByRole('button', {name:'Save', exact:true}).click();
+    const choosing = page.waitForEvent('filechooser');
+    await page.getByRole('button', {name:'Import backup'}).click();
+    await (await choosing).setFiles(file);
+    await page.getByRole('button', {name:'Restore backup', exact:true}).click();
+    assert.deepEqual(await saved(page), expected);
+  });
+
   await run('Top bar Save exports and safely restores progress during a quiz',async page=>{
     await page.setViewportSize({width:320,height:844});
     await page.goto(base);

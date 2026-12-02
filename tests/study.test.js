@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {LESSONS,typesFor,dualEffectiveness,pairsFor} from '../src/data.js';
+import {chapterSets} from '../src/curriculum.js';
 import {freshState,recordAnswer,buildSession,buildStudySession,studyPriorities,courseStatus,recordChallenge,validateState,resetProgress,restoreProgress,lessonQuestions} from '../src/progress.js';
 import {makeSession,restoreSession} from '../src/session.js';
 import {matchupKey} from '../src/matchup.js';
@@ -63,6 +64,8 @@ test('Graduation counts only available chapters and never sends a graduate to le
   for(const era of ['1','2','6']){
     const b=s.eras[era];assert.equal(courseStatus(b,era).next.id,LESSONS[0].id);
     b.lessons=LESSONS.filter(l=>l.id!=='dual').map(l=>l.id);
+    assert.equal(courseStatus(b,era).next.id,'elements','Older opening-quiz passes leave new sets to study');
+    b.lessonSets=Object.fromEntries(LESSONS.map(l=>[l.id,chapterSets(l.id,era).length]).filter(([,n])=>n>1));
     assert.equal(courseStatus(b,era).graduated,false);assert.equal(courseStatus(b,era).next.id,'dual');
     b.lessons.push('dual');const status=courseStatus(b,era);
     assert.equal(status.graduated,true);assert.equal(status.next,null);
