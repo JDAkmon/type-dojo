@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {ERAS, effectiveness, multiplier} from '../src/data.js';
+import {ERAS, dualEffectiveness, effectiveness, multiplier} from '../src/data.js';
 import {BATTLE_SETS} from '../src/battle-data.js';
 import {STORAGE_KEY} from '../src/progress.js';
 import {makeSession, SESSION_KEY} from '../src/session.js';
@@ -42,6 +42,28 @@ async function assertCharizardTypes(page) {
   await assertDefendingTypes(page, ['Fire','Flying']);
 }
 
+async function assertTargetArt(page, types) {
+  const defender = page.locator('.battle-actor.defender');
+  assert.equal(await defender.locator('.actor-name').innerText(),'Type-only target');
+  assert.equal(await defender.locator('.pokemon-sprite, .dummy-ball').count(),0);
+  const target = defender.locator('.dojo-target');
+  assert.equal(await target.count(),1);
+  const art = target.locator('img.dojo-target-art');
+  assert.equal(await art.count(),1);
+  await art.evaluate(image => image.decode());
+  const emblems = target.locator('.dojo-target-emblem');
+  assert.deepEqual((await emblems.evaluateAll(elements => elements.map(el => el.dataset.type))).sort(), [...types].sort());
+  assert.ok(await target.evaluate(el => {
+    const art = el.querySelector('.dojo-target-art');
+    const scene = el.closest('.battle-scene').getBoundingClientRect();
+    return art.naturalWidth > 0 && [art, ...el.querySelectorAll('.dojo-target-emblem')].every(part => {
+      const rect = part.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && rect.left >= scene.left && rect.right <= scene.right &&
+        rect.top >= scene.top && rect.bottom <= scene.bottom;
+    });
+  }), 'Art and each type emblem must fit inside the battle scene');
+}
+
 export async function runEraTrainerChecks(run, base) {
   await run('A Grass/Water battle depicts Lotad where available and type-only targets show elemental symbols', async page => {
     for (const era of ['1','2','6']) {
@@ -57,8 +79,7 @@ export async function runEraTrainerChecks(run, base) {
         const typeOnly = era === '1' || a === 'Dragon' || a === 'Water';
         assert.equal(await speciesImages.count(),typeOnly ? 0 : 1);
         if (typeOnly) {
-          assert.equal(await defender.locator('.actor-name').innerText(),'Type-only target');
-          assert.ok(await defender.locator('.dummy-ball').isVisible());
+          await assertTargetArt(page, ds);
         } else {
           assert.equal(await defender.locator('.actor-name').innerText(),'Lotad');
           assert.match(await speciesImages.getAttribute('src'),/\/270\.(gif|png)$/);
@@ -73,12 +94,41 @@ export async function runEraTrainerChecks(run, base) {
     await resumePractice(page,base,'defense',[{a:'Normal',ds:['Ghost']}],'1');
     const defenderSide = page.locator('.battle-types > div').last();
     assert.equal(await defenderSide.locator('img[src*="/assets/pokemon/"]').count(),0);
-    assert.equal(await defenderSide.locator('.actor-name').innerText(),'Type-only target');
-    assert.ok(await defenderSide.locator('.dummy-ball').isVisible());
+    await assertTargetArt(page, ['Ghost']);
     await assertDefendingTypes(page,['Ghost']);
     await page.locator('[data-answer="0"]').click();
     await page.locator('.feedback.good').waitFor();
   }, {viewport:{width:320,height:568}});
+
+  await run('Electric/Rock shows the Alolan form in supported games and illustrated target art in earlier games', async page => {
+    const questions = [
+      {a:'Water',ds:['Electric','Rock']}, {a:'Dark',ds:['Rock','Electric']},
+      {a:'Fire',ds:['Electric','Rock']}, {a:'Ice',ds:['Rock','Electric']}
+    ];
+    for (const width of [1365,320]) {
+      await page.setViewportSize({width,height:width === 320 ? 568 : 900});
+      await page.emulateMedia({reducedMotion:width === 320 ? 'reduce' : 'no-preference'});
+      await resumePractice(page,base,'dual',questions);
+      for (const {a, ds} of questions) {
+        const defender = page.locator('.battle-actor.defender');
+        if (a === 'Water' || a === 'Dark') {
+          const sprite = defender.locator('img.pokemon-sprite');
+          assert.equal(await sprite.count(),1);
+          assert.equal(await defender.locator('.dojo-target').count(),0);
+          assert.match(await defender.locator('.actor-name').innerText(),/Alolan Geodude/i);
+          await sprite.evaluate(image => image.decode());
+        } else {
+          await assertTargetArt(page, ds);
+        }
+        await assertDefendingTypes(page, ds);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const value = dualEffectiveness(a, ds, '6');
+        await page.locator(`[data-answer="${value}"]`).click();
+        await page.locator('.feedback.good').waitFor();
+        await page.locator('[data-action="next"]').click();
+      }
+    }
+  });
 
   await run('Regular practice teaches generation changes after correct and incorrect answers and opens the exception trainer', async page => {
     await resumePractice(page,base,'attack',[

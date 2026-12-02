@@ -117,6 +117,11 @@ export function mnemonic(attack,defend,era='6') {
   return `${result} ${defend} has no weakness, resistance, or immunity to an incoming ${attack} move.`;
 }
 export function pairsFor(era) { return typesFor(era).flatMap(a=>typesFor(era).map(d=>({a,ds:[d],key:matchupKey(a,[d]),value:effectiveness(a,d,era)}))); }
+// These examples can grow independently of the quiz positions in handwritten checkpoints.
+export const LESSON_RECALL_PAIRS = {
+  strange: [['Poison', 'Grass']],
+  later: [['Poison', 'Fairy'], ['Dark', 'Fairy']]
+};
 export const LESSONS = [
  {id:'basics',title:'The first three',tag:'START HERE',description:'Meet Fire, Water, and Grass. Learn who beats whom.',types:['Fire','Water','Grass'],text:'The move’s type attacks the Pokémon’s type. Water beats Fire (2×). Fire beats Grass (2×). Grass beats Water (2×). The reverse attacks are resisted (½×). A type is not the same as a move: a Water Pokémon can use a move of another type.',pairs:[['Water','Fire'],['Fire','Grass'],['Grass','Water'],['Fire','Water'],['Grass','Fire'],['Water','Grass'],['Fire','Fire'],['Water','Water']]},
  {id:'elements',title:'A spark of understanding',tag:'LESSON 02',description:'Electricity, ice, and the difference between 0× and 1×.',types:['Electric','Ice','Ground'],text:'Super effective means 2× damage; resistance means ½×; neutral means 1×; immunity means 0×. Electric beats Water and Flying, but cannot hit Ground at all. Ice beats Grass, Ground, Flying, and Dragon. Type advantage alone is not a guaranteed win.',pairs:[['Electric','Water'],['Electric','Ground'],['Ice','Grass'],['Ice','Ground'],['Electric','Flying'],['Ice','Dragon'],['Electric','Fire'],['Ice','Fire']]},

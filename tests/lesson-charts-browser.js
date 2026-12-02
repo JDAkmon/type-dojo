@@ -29,9 +29,21 @@ export async function runLessonChartChecks(run, base) {
           assert.equal(await table.locator('[data-pair="Fire>Water"]').innerText(), '½×');
         } else if (lesson.id === 'strange') {
           assert.equal(await table.locator('[data-pair="Ghost>Psychic"]').innerText(), era === '1' ? '0×' : '2×');
+          assert.equal(await table.locator('[data-pair="Poison>Grass"]').innerText(), '2×');
+          const recall = page.getByRole('region',{name:'Predict the damage'});
+          await recall.getByText('Poison attacking pure Grass',{exact:true}).press('Enter');
+          assert.match(await recall.locator('details[open]').innerText(), /2×[\s\S]*plant wilt/);
         } else if (lesson.id === 'later') {
           assert.equal(await table.locator('[data-pair="Ghost>Steel"]').innerText(), era === '2' ? '½×' : '1×');
           assert.equal(await table.locator('[data-pair="Dragon>Fairy"]').count(), era === '2' ? 0 : 1);
+          const recall = page.getByRole('region',{name:'Predict the damage'});
+          if (era === '6') {
+            for (const [attacker, expected] of [['Poison','2×'],['Dark','½×']]) {
+              const example = recall.locator('details').filter({hasText:`${attacker} attacking pure Fairy`});
+              await example.locator('summary').click();
+              assert.ok((await example.locator('p strong').innerText()).startsWith(expected));
+            }
+          } else assert.equal(await recall.count(),0);
         } else if (lesson.id === 'dual') {
           assert.equal(await table.locator('tbody tr').count(), 8);
           const four = table.locator('[data-pair="Rock>Fire+Flying"]');

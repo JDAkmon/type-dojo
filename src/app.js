@@ -6,7 +6,7 @@ import {showCheckpointDialog} from './checkpoint-dialog.js';
 import {captureTrainingSnapshot} from './training-snapshot.js';
 import {typeMatrix, lessonTypeChart} from './type-chart.js';
 import {createEraTrainer, restoreEraTrainer, updateEraTrainer, renderEraTrainer} from './era-trainer-view.js';
-import { typeSymbolBadge, typeText } from './type-text.js';
+import { typeSymbolBadge, typeSymbolUrl, typeText } from './type-text.js';
 import { recallClue } from './clues.js';
 import { mountAdPlacement } from './ads.js';
 import { buildMoveSession,recordMoveChoice,evaluateMoveChoice,mistakeExplanation,otherChartResults,matchupHistory } from './battles.js';
@@ -14,7 +14,7 @@ import { matchupKey } from './matchup.js';
 import { createSoundPlayer } from './sound.js';
 import { moveExample } from './move-examples.js';
 import { POKEMON,BUDDIES,pokemonTypes,pokemonForTypes,representative,byId,spriteUrl } from './pokemon.js';
-import { TYPES,COLORS,ERAS,typesFor,effectiveness,dualEffectiveness,LABELS,multiplier,mnemonic,pairsFor,LESSONS } from './data.js';
+import { TYPES,COLORS,ERAS,typesFor,effectiveness,dualEffectiveness,LABELS,multiplier,mnemonic,pairsFor,LESSONS,LESSON_RECALL_PAIRS } from './data.js';
 import { STORAGE_KEY,freshState,mastered,due,recordAnswer,stats,lessonQuestions,buildSession,validateState,resetProgress,restoreProgress,validateResetBackup,courseStatus,studiedMatchups,studyPlan,buildStudySession,CHALLENGE_PASS } from './progress.js';
 
 const paths={volume:'m3 9 4 0 5-4v14l-5-4H3V9Zm12-1c3 2 3 6 0 8m3-11c5 4 5 10 0 14',mute:'m3 9 4 0 5-4v14l-5-4H3V9Zm13 0 5 6m0-6-5 6',restart:'M4 10a8 8 0 1 1 1 8M4 4v6h6',home:'M3 10 12 3l9 7v10H3V10Zm6 10v-7h6v7',book:'M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2V4Z',swords:'m4 3 15 15M3 4l3 6 4-4-6-3Zm14 14 4 4m-3-1 3-3M20 3 5 18m16-14-3 6-4-4 6-3ZM7 17l-4 4m1-3 3 3',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',chart:'M4 20V4m0 16h17M8 16v-4m5 4V8m5 8V5',arrow:'M4 12h16m-6-6 6 6-6 6',chevron:'m9 5 7 7-7 7',check:'m5 12 4 4L19 6',spark:'m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z',clock:'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',bolt:'m13 2-9 12h7l-1 8 10-13h-7l1-7Z',target:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-4 0a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-6-2v4m-2-2h4',trophy:'M8 3h8v8a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 3v6m-4 0h8',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',upload:'M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4',search:'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-1 5 6 6',heart:'M12 21 3 12C-2 6 6-1 12 6c6-7 14 0 9 6l-9 9Z',info:'M12 11v6m0-10v.1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',close:'m6 6 12 12M6 18 18 6',leaf:'M20 3c-12-2-19 9-12 14s13-2 12-14ZM5 21 16 8',flame:'M12 2c2 6 8 8 8 14a8 8 0 0 1-16 0c0-3 2-5 4-7 0 4 2 5 3 4 2-2 2-6 1-11Z',drop:'M12 2C9 7 4 12 4 16a8 8 0 0 0 16 0c0-4-5-9-8-14Z',shield:'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z',mountain:'m2 20 7-14 5 8 3-5 5 11H2Zm4-8 3 2 3-3',moon:'M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2',wing:'M3 19c0-12 12-16 18-16-1 8-6 17-18 16Zm1-1L17 7M8 10l1 4m4-7 1 3',bug:'M8 8h8v8a4 4 0 0 1-8 0V8ZM9 8V5h6v3m-7 3H4m12 0h4m-12 4H3m13 0h5m-12 5-3 2m10-2 3 2M9 5 7 2m8 3 2-3',ghost:'M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3-4 3ZM9 10v2m6-2v2',snow:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',diamond:'m12 2 10 10-10 10L2 12 12 2Z',flower:'M12 9c-7-12-14 2-3 3-12 7 2 14 3 3 7 12 14-2 3-3 12-7-2-14-3-3Z'};
@@ -46,18 +46,31 @@ function refreshSoundControl(){
 const buddy=()=>evolvedBuddy(settings.buddy,bucket())||byId(settings.buddy);
 const animationEnabled=()=>settings.motion&&!motionPreference.matches;
 function saveSettings(){try{localStorage.setItem('type-dojo-settings-v1',JSON.stringify(settings));}catch{toast('Your preferences apply for this visit; this browser could not save them.');}}
-function sprite(p,cls='',alt=null){p=typeof p==='number'?byId(p):p;if(!p)return '';return `<img class="pokemon-sprite ${animationEnabled()?'animated':'still'} ${cls}" src="${spriteUrl(p,animationEnabled())}" width="96" height="96" alt="${esc(alt===null?p.name:alt)}" draggable="false">`;}
+function sprite(p,cls='',alt=null){
+  p=typeof p==='number'?byId(p):p;
+  if(!p)return '';
+  const animate=animationEnabled() && !p.stillOnly;
+  return `<img class="pokemon-sprite ${animate?'animated':'still'} ${cls}" src="${spriteUrl(p,animate)}" width="96" height="96" alt="${esc(alt===null?p.name:alt)}" draggable="false">`;
+}
 function buddyPicker(){return `<div class="buddy-picker"><span>CHOOSE YOUR STUDY BUDDY</span><div>${BUDDIES.map(id=>`<button class="buddy-choice ${settings.buddy===id?'chosen':''}" data-buddy="${id}" aria-label="Choose ${byId(id).name} as your study buddy" aria-pressed="${settings.buddy===id}">${sprite(id,'','')}<span>${byId(id).name}</span>${settings.buddy===id?icon('check'):''}</button>`).join('')}</div></div>`;}
 function typeCast(types,cls=''){return `<div class="pokemon-cast ${cls}">${types.filter(t=>typesFor(state.era).includes(t)).map(t=>{const p=representative(t,state.era);return `<div class="cast-member" style="--type:${COLORS[t]}">${sprite(p,'','')}<span>${p.name}</span><div class="cast-types">${pokemonTypeBadges(pokemonTypes(p,state.era))}</div></div>`;}).join('')}</div>`;}
-function battleActor(type, pokemon, attacking = false) {
-  const portrait = pokemon ? sprite(pokemon, '', '') : '<div class="target-dummy" aria-hidden="true"><span class="dummy-ball"></span></div>';
-  return `<div class="battle-actor ${attacking ? 'attacker' : 'defender'}" style="--type:${COLORS[type]}">
+const dojoTargetArt = new URL('../assets/dojo-target.png', import.meta.url).href;
+function dojoTarget(types) {
+  const emblems = types.map(type => `<img class="dojo-target-emblem" data-type="${type}" src="${typeSymbolUrl(type)}" width="18" height="18" alt="">`).join('');
+  return `<span class="dojo-target" aria-hidden="true">
+    <img class="dojo-target-art" src="${dojoTargetArt}" width="112" height="112" alt="">
+    <span class="dojo-target-plaque">${emblems}</span>
+  </span>`;
+}
+function battleActor(types, pokemon, attacking = false) {
+  const portrait = pokemon ? sprite(pokemon, '', '') : dojoTarget(types);
+  return `<div class="battle-actor ${attacking ? 'attacker' : 'defender'}" style="--type:${COLORS[types[0]]}">
     <span class="battle-platform"></span>${portrait}<span class="actor-name">${pokemon?.name ?? 'Type-only target'}</span>
   </div>`;
 }
 function battleDefender(types, pokemon, label = 'DEFENDING TARGET') {
   const badges = types.map(type => typeSymbolBadge(type, true)).join(' ');
-  return `<div><span class="small eyebrow">${label}</span>${battleActor(types[0], pokemon)}
+  return `<div><span class="small eyebrow">${label}</span>${battleActor(types, pokemon)}
     <span class="battle-move-name battle-target-label">${types.length === 1 ? 'Defending type' : 'Defending types'}</span>
     <div>${badges}</div></div>`;
 }
@@ -200,6 +213,20 @@ function previousLesson() {
   return index > 0 ? available[index - 1] : null;
 }
 
+function lessonRecall(questions, era) {
+  if (!questions.length) return '';
+  const examples = questions.map(({a, ds, value}) => {
+    const move = moveExample(a, era);
+    const target = pokemonForTypes(ds, era, move?.versionGroup);
+    const scene = move && target ? `${esc(move.pokemonName)} uses ${esc(move.move)} on ${esc(target.name)}. ` : '';
+    return `<details><summary>${typeText(a)} attacking pure ${typeText(ds[0])}</summary>
+      <p><strong>${multiplier(value)} · ${LABELS[value]}</strong></p>
+      <p>${scene}${typeText(mnemonic(a, ds[0], era))}</p></details>`;
+  });
+  return `<section class="lesson-recall" aria-label="Predict the damage"><h3>Predict the damage</h3>
+    <p>Say the multiplier, then open the matchup to check.</p>${examples.join('')}</section>`;
+}
+
 function learn() {
   if (lessonId === 'graduation') return graduationView();
   if (lessonId) {
@@ -208,6 +235,7 @@ function learn() {
     const previous = previousLesson() ? '<button class="secondary" data-action="previous-lesson">Previous lesson</button>' : '';
     const text = typeText(lesson.textByEra?.[state.era] ?? lesson.text);
     const questions = lessonQuestions(lesson, state.era);
+    const recall = lessonQuestions({pairs:LESSON_RECALL_PAIRS[lesson.id] ?? []}, state.era);
 
     return `${heading('GROUND ZERO · GUIDED LESSON', lesson.title, lesson.description, actions)}
       <section class="lesson-panel">
@@ -216,7 +244,8 @@ function learn() {
         <p class="lesson-text">${text}</p>
         ${lesson.id === 'strange' ? `<p class="lesson-text"><strong>${ERAS[state.era].short}:</strong> A Poison move hits pure Bug for ${multiplier(effectiveness('Poison','Bug',state.era))}. A Bug move hits pure Poison for ${multiplier(effectiveness('Bug','Poison',state.era))}. Read the two arrows separately.</p>` : ''}
         <div class="damage-guide">${[2, 1, .5, 0].map(value => `<div class="damage-cell effect-${value === .5 ? 'half' : value}"><b>${multiplier(value)}</b><span>${LABELS[value]}</span></div>`).join('')}</div>
-        ${lessonTypeChart(questions, state.era, {badge, typeIcon})}
+        ${lessonRecall(recall, state.era)}
+        ${lessonTypeChart([...questions, ...recall], state.era, {badge, typeIcon})}
         <div class="notice">${typeText(ERAS[state.era].description)}</div>
         <div class="result-actions">
           ${previous}
@@ -473,7 +502,7 @@ return `${questionHeader(label)}<section class="battle-panel">
   <h1>${defending?'How much damage does your Pokémon take?':'How effective is this attack?'}</h1>
   <p>${move?`<strong>${esc(move.pokemonName)} used ${esc(move.move)}!</strong> `:''}A ${typeText(q.a)}-type ${move?'attack':'chart example'} hits a ${typeText(q.ds.join(' / '))}-type ${defending?'Pokémon on your team':'target'}.</p>
   <div class="battle-scene${x.answers[x.index]?.correct?' battle-success':''}"><span class="battle-scene-label">TYPE DOJO · TRAINING BATTLE</span>
-    <div class="battle-types"><div><span class="small eyebrow">ATTACKING POKÉMON</span>${battleActor(q.a, attacker, true)}<b class="battle-move-name">${move?esc(move.move):'Dragon chart practice'}</b>${badge(q.a,true)}</div>
+    <div class="battle-types"><div><span class="small eyebrow">ATTACKING POKÉMON</span>${battleActor([q.a], attacker, true)}<b class="battle-move-name">${move?esc(move.move):'Dragon chart practice'}</b>${badge(q.a,true)}</div>
       <span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span>
       ${battleDefender(q.ds, defender, defending ? 'YOUR TARGET' : 'DEFENDING TARGET')}
     </div>${x.answers[x.index]?.correct?correctStamp:''}
@@ -603,7 +632,7 @@ function moveBattleView(){
   const q = session.questions[session.index], partner = byId(q.pokemonId);
   return `${questionHeader('PICK THE MOVE')}
     <section class="battle-panel move-choice-panel"><div class="eyebrow">THINK LIKE A TRAINER</div><h1>Which move has the best type advantage?</h1><p>Choose a move for <strong>${esc(partner.name)}</strong> using its type multiplier.</p>
-    <div class="battle-scene${session.answers[session.index]?.correct?' battle-success':''}"><span class="battle-scene-label">${esc(q.game)} · TRAINING BATTLE</span><div class="battle-types"><div><span class="small eyebrow">YOUR ATTACKER</span>${battleActor(pokemonTypes(partner,state.era)[0], partner, true)}<div class="move-caption">${moveCaption(q)}</div></div><span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span>${battleDefender(q.ds, byId(q.targetId))}</div></div>
+    <div class="battle-scene${session.answers[session.index]?.correct?' battle-success':''}"><span class="battle-scene-label">${esc(q.game)} · TRAINING BATTLE</span><div class="battle-types"><div><span class="small eyebrow">YOUR ATTACKER</span>${battleActor(pokemonTypes(partner,state.era), partner, true)}<div class="move-caption">${moveCaption(q)}</div></div><span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span>${battleDefender(q.ds, byId(q.targetId))}</div></div>
     <div class="question-turn">${questionTurn(q)}</div></section>`;
 }
 function moveInfo(move){

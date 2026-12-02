@@ -498,5 +498,780 @@
     "file": "9.gif",
     "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/9.gif",
     "bytes": 121970
+  },
+  {
+    "file": "31.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/31.png",
+    "bytes": 1067
+  },
+  {
+    "file": "39.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/39.png",
+    "bytes": 492
+  },
+  {
+    "file": "41.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/41.png",
+    "bytes": 577
+  },
+  {
+    "file": "46.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/46.png",
+    "bytes": 634
+  },
+  {
+    "file": "48.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/48.png",
+    "bytes": 771
+  },
+  {
+    "file": "56.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/56.png",
+    "bytes": 768
+  },
+  {
+    "file": "62.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/62.png",
+    "bytes": 940
+  },
+  {
+    "file": "72.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/72.png",
+    "bytes": 710
+  },
+  {
+    "file": "79.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/79.png",
+    "bytes": 673
+  },
+  {
+    "file": "84.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/84.png",
+    "bytes": 688
+  },
+  {
+    "file": "96.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/96.png",
+    "bytes": 748
+  },
+  {
+    "file": "102.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/102.png",
+    "bytes": 675
+  },
+  {
+    "file": "122.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/122.png",
+    "bytes": 886
+  },
+  {
+    "file": "138.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/138.png",
+    "bytes": 563
+  },
+  {
+    "file": "142.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/142.png",
+    "bytes": 1047
+  },
+  {
+    "file": "152.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/152.png",
+    "bytes": 543
+  },
+  {
+    "file": "170.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/170.png",
+    "bytes": 614
+  },
+  {
+    "file": "176.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/176.png",
+    "bytes": 485
+  },
+  {
+    "file": "183.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/183.png",
+    "bytes": 556
+  },
+  {
+    "file": "187.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/187.png",
+    "bytes": 527
+  },
+  {
+    "file": "194.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/194.png",
+    "bytes": 466
+  },
+  {
+    "file": "198.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/198.png",
+    "bytes": 553
+  },
+  {
+    "file": "203.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/203.png",
+    "bytes": 900
+  },
+  {
+    "file": "204.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/204.png",
+    "bytes": 569
+  },
+  {
+    "file": "205.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/205.png",
+    "bytes": 841
+  },
+  {
+    "file": "207.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/207.png",
+    "bytes": 885
+  },
+  {
+    "file": "208.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/208.png",
+    "bytes": 1266
+  },
+  {
+    "file": "213.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/213.png",
+    "bytes": 610
+  },
+  {
+    "file": "214.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/214.png",
+    "bytes": 778
+  },
+  {
+    "file": "215.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/215.png",
+    "bytes": 755
+  },
+  {
+    "file": "219.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/219.png",
+    "bytes": 913
+  },
+  {
+    "file": "220.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/220.png",
+    "bytes": 356
+  },
+  {
+    "file": "228.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/228.png",
+    "bytes": 535
+  },
+  {
+    "file": "230.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/230.png",
+    "bytes": 816
+  },
+  {
+    "file": "248.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/248.png",
+    "bytes": 1059
+  },
+  {
+    "file": "249.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/249.png",
+    "bytes": 1200
+  },
+  {
+    "file": "256.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/256.png",
+    "bytes": 821
+  },
+  {
+    "file": "274.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/274.png",
+    "bytes": 741
+  },
+  {
+    "file": "280.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/280.png",
+    "bytes": 460
+  },
+  {
+    "file": "283.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/283.png",
+    "bytes": 422
+  },
+  {
+    "file": "286.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/286.png",
+    "bytes": 857
+  },
+  {
+    "file": "290.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/290.png",
+    "bytes": 571
+  },
+  {
+    "file": "292.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/292.png",
+    "bytes": 694
+  },
+  {
+    "file": "307.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/307.png",
+    "bytes": 611
+  },
+  {
+    "file": "322.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/322.png",
+    "bytes": 578
+  },
+  {
+    "file": "329.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/329.png",
+    "bytes": 762
+  },
+  {
+    "file": "337.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/337.png",
+    "bytes": 601
+  },
+  {
+    "file": "342.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/342.png",
+    "bytes": 1081
+  },
+  {
+    "file": "343.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/343.png",
+    "bytes": 470
+  },
+  {
+    "file": "345.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/345.png",
+    "bytes": 785
+  },
+  {
+    "file": "380.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/380.png",
+    "bytes": 870
+  },
+  {
+    "file": "389.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/389.png",
+    "bytes": 1400
+  },
+  {
+    "file": "395.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/395.png",
+    "bytes": 1137
+  },
+  {
+    "file": "400.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/400.png",
+    "bytes": 836
+  },
+  {
+    "file": "410.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/410.png",
+    "bytes": 534
+  },
+  {
+    "file": "425.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/425.png",
+    "bytes": 525
+  },
+  {
+    "file": "434.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/434.png",
+    "bytes": 604
+  },
+  {
+    "file": "453.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/453.png",
+    "bytes": 606
+  },
+  {
+    "file": "478.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/478.png",
+    "bytes": 715
+  },
+  {
+    "file": "479.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/479.png",
+    "bytes": 544
+  },
+  {
+    "file": "483.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/483.png",
+    "bytes": 1590
+  },
+  {
+    "file": "485.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/485.png",
+    "bytes": 1141
+  },
+  {
+    "file": "487.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/487.png",
+    "bytes": 1628
+  },
+  {
+    "file": "494.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/494.png",
+    "bytes": 656
+  },
+  {
+    "file": "540.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/540.png",
+    "bytes": 499
+  },
+  {
+    "file": "546.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/546.png",
+    "bytes": 1550
+  },
+  {
+    "file": "551.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/551.png",
+    "bytes": 500
+  },
+  {
+    "file": "559.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/559.png",
+    "bytes": 528
+  },
+  {
+    "file": "585.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/585.png",
+    "bytes": 589
+  },
+  {
+    "file": "592.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/592.png",
+    "bytes": 764
+  },
+  {
+    "file": "595.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/595.png",
+    "bytes": 470
+  },
+  {
+    "file": "607.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/607.png",
+    "bytes": 402
+  },
+  {
+    "file": "618.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/618.png",
+    "bytes": 650
+  },
+  {
+    "file": "622.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/622.png",
+    "bytes": 926
+  },
+  {
+    "file": "624.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/624.png",
+    "bytes": 631
+  },
+  {
+    "file": "633.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/633.png",
+    "bytes": 553
+  },
+  {
+    "file": "636.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/636.png",
+    "bytes": 628
+  },
+  {
+    "file": "639.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/639.png",
+    "bytes": 1182
+  },
+  {
+    "file": "643.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/643.png",
+    "bytes": 1564
+  },
+  {
+    "file": "644.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/644.png",
+    "bytes": 1692
+  },
+  {
+    "file": "646.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/646.png",
+    "bytes": 1384
+  },
+  {
+    "file": "655.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/655.png",
+    "bytes": 1364
+  },
+  {
+    "file": "660.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/660.png",
+    "bytes": 841
+  },
+  {
+    "file": "667.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/667.png",
+    "bytes": 603
+  },
+  {
+    "file": "679.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/679.png",
+    "bytes": 598
+  },
+  {
+    "file": "686.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/686.png",
+    "bytes": 616
+  },
+  {
+    "file": "691.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/691.png",
+    "bytes": 988
+  },
+  {
+    "file": "694.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/694.png",
+    "bytes": 471
+  },
+  {
+    "file": "696.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/696.png",
+    "bytes": 2988
+  },
+  {
+    "file": "698.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/698.png",
+    "bytes": 585
+  },
+  {
+    "file": "701.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/701.png",
+    "bytes": 890
+  },
+  {
+    "file": "702.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/702.png",
+    "bytes": 588
+  },
+  {
+    "file": "703.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/703.png",
+    "bytes": 515
+  },
+  {
+    "file": "707.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/707.png",
+    "bytes": 866
+  },
+  {
+    "file": "708.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/708.png",
+    "bytes": 527
+  },
+  {
+    "file": "720.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/720.png",
+    "bytes": 774
+  },
+  {
+    "file": "721.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/721.png",
+    "bytes": 1303
+  },
+  {
+    "file": "740.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/740.png",
+    "bytes": 1476
+  },
+  {
+    "file": "742.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/742.png",
+    "bytes": 366
+  },
+  {
+    "file": "757.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/757.png",
+    "bytes": 634
+  },
+  {
+    "file": "774.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/774.png",
+    "bytes": 488
+  },
+  {
+    "file": "778.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/778.png",
+    "bytes": 464
+  },
+  {
+    "file": "783.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/783.png",
+    "bytes": 805
+  },
+  {
+    "file": "808.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/808.png",
+    "bytes": 589
+  },
+  {
+    "file": "834.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/834.png",
+    "bytes": 892
+  },
+  {
+    "file": "848.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/848.png",
+    "bytes": 604
+  },
+  {
+    "file": "859.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/859.png",
+    "bytes": 651
+  },
+  {
+    "file": "872.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/872.png",
+    "bytes": 402
+  },
+  {
+    "file": "877.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/877.png",
+    "bytes": 466
+  },
+  {
+    "file": "900.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/900.png",
+    "bytes": 9317
+  },
+  {
+    "file": "901.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/901.png",
+    "bytes": 1271
+  },
+  {
+    "file": "902.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/902.png",
+    "bytes": 1155
+  },
+  {
+    "file": "905.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/905.png",
+    "bytes": 1154
+  },
+  {
+    "file": "920.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/920.png",
+    "bytes": 2494
+  },
+  {
+    "file": "922.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/922.png",
+    "bytes": 820
+  },
+  {
+    "file": "944.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/944.png",
+    "bytes": 484
+  },
+  {
+    "file": "952.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/952.png",
+    "bytes": 1998
+  },
+  {
+    "file": "954.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/954.png",
+    "bytes": 982
+  },
+  {
+    "file": "965.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/965.png",
+    "bytes": 1587
+  },
+  {
+    "file": "967.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/967.png",
+    "bytes": 2412
+  },
+  {
+    "file": "969.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/969.png",
+    "bytes": 3744
+  },
+  {
+    "file": "979.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/979.png",
+    "bytes": 3991
+  },
+  {
+    "file": "980.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/980.png",
+    "bytes": 621
+  },
+  {
+    "file": "984.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/984.png",
+    "bytes": 3353
+  },
+  {
+    "file": "989.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/989.png",
+    "bytes": 3203
+  },
+  {
+    "file": "1000.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/1000.png",
+    "bytes": 3132
+  },
+  {
+    "file": "1006.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/1006.png",
+    "bytes": 3147
+  },
+  {
+    "file": "1015.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/1015.png",
+    "bytes": 2007
+  },
+  {
+    "file": "1016.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/1016.png",
+    "bytes": 3025
+  },
+  {
+    "file": "1022.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/1022.png",
+    "bytes": 2786
+  },
+  {
+    "file": "10008.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10008.png",
+    "bytes": 759
+  },
+  {
+    "file": "10010.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10010.png",
+    "bytes": 865
+  },
+  {
+    "file": "10012.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10012.png",
+    "bytes": 824
+  },
+  {
+    "file": "10018.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10018.png",
+    "bytes": 800
+  },
+  {
+    "file": "10034.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10034.png",
+    "bytes": 1425
+  },
+  {
+    "file": "10041.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10041.png",
+    "bytes": 1718
+  },
+  {
+    "file": "10043.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10043.png",
+    "bytes": 840
+  },
+  {
+    "file": "10065.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10065.png",
+    "bytes": 3073
+  },
+  {
+    "file": "10067.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10067.png",
+    "bytes": 1466
+  },
+  {
+    "file": "10091.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10091.png",
+    "bytes": 555
+  },
+  {
+    "file": "10100.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10100.png",
+    "bytes": 812
+  },
+  {
+    "file": "10101.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10101.png",
+    "bytes": 546
+  },
+  {
+    "file": "10103.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10103.png",
+    "bytes": 627
+  },
+  {
+    "file": "10104.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10104.png",
+    "bytes": 1166
+  },
+  {
+    "file": "10105.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10105.png",
+    "bytes": 409
+  },
+  {
+    "file": "10107.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10107.png",
+    "bytes": 614
+  },
+  {
+    "file": "10109.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10109.png",
+    "bytes": 554
+  },
+  {
+    "file": "10112.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10112.png",
+    "bytes": 618
+  },
+  {
+    "file": "10114.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10114.png",
+    "bytes": 1155
+  },
+  {
+    "file": "10115.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10115.png",
+    "bytes": 833
+  },
+  {
+    "file": "10178.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10178.png",
+    "bytes": 772
+  },
+  {
+    "file": "10193.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10193.png",
+    "bytes": 1231
+  },
+  {
+    "file": "10238.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10238.png",
+    "bytes": 844
+  },
+  {
+    "file": "10243.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10243.png",
+    "bytes": 1317
+  },
+  {
+    "file": "10275.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/97d1af6e69e0ca7b988526c1722d4e7f63ab5790/sprites/pokemon/10275.png",
+    "bytes": 2437
   }
 ]

@@ -6,10 +6,14 @@ const typeWords = new RegExp(`\\b(${words.join('|')})\\b`, 'g');
 const emojiDirectory = new URL('../assets/type-emoji/', import.meta.url);
 const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'};
 
+export function typeSymbolUrl(type) {
+  return new URL(`${type.toLowerCase()}.svg`, emojiDirectory).href;
+}
+
 export function typeText(text) {
   const escaped = String(text).replace(/[&<>"']/g, ch => entities[ch]);
   return escaped.replace(typeWords, type => {
-    const src = new URL(`${type.toLowerCase()}.svg`, emojiDirectory).href;
+    const src = typeSymbolUrl(type);
     return `<span class="type-word"><img class="type-text-emoji" src="${src}" width="16" height="16" alt="">${type}</span>`;
   });
 }

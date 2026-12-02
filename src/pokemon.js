@@ -1,3 +1,5 @@
+import {defenderPortraits} from './defender-portraits.js';
+
 // Species typings are separate from move types. Sprite art is shared across chart eras.
 export const POKEMON = [
   [1,'Bulbasaur',['Grass','Poison'],1], [4,'Charmander',['Fire'],1],
@@ -50,15 +52,21 @@ export function availablePokemon(era, versionGroup) {
   });
 }
 export function pokemonForTypes(types, era, versionGroup) {
-  return availablePokemon(era, versionGroup).find(p=>{
-    const actual=pokemonTypes(p,era);
-    return actual.length===types.length && types.every(t=>actual.includes(t));
-  });
+  const gameGen = versionGenerations[versionGroup];
+  if (gameGen && (gameGen === 1 ? '1' : gameGen < 6 ? '2' : '6') !== era) return undefined;
+  const matches = actual => actual.length === types.length && actual.every(t => types.includes(t));
+  const animated = availablePokemon(era, versionGroup).find(p => matches(pokemonTypes(p, era)));
+  if (animated) return animated;
+  const game = versionGroup ?? ({'1':'red-blue', '2':'black-2-white-2', '6':'era-6'})[era];
+  return defenderPortraits.find(p => p.games.includes(game) && matches(p.types));
 }
 export function representative(type,era) {
   return pokemonForTypes([type],era)||availablePokemon(era).find(p=>pokemonTypes(p,era).includes(type));
 }
-export function byId(id) { return POKEMON.find(p=>p.id===Number(id)); }
+export function byId(id) {
+  const number = Number(id);
+  return POKEMON.find(p => p.id === number) ?? defenderPortraits.find(p => p.id === number);
+}
 export function spriteUrl(pokemon,animate=true) {
-  return new URL(`../assets/pokemon/${pokemon.id}.${animate?'gif':'png'}`,import.meta.url).href;
+  return new URL(`../assets/pokemon/${pokemon.id}.${animate && !pokemon.stillOnly ? 'gif' : 'png'}`,import.meta.url).href;
 }

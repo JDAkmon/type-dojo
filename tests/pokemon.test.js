@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
-import {POKEMON,availablePokemon,pokemonTypes,pokemonForTypes,representative} from '../src/pokemon.js';
+import {existsSync,readFileSync} from 'node:fs';
+import {POKEMON,availablePokemon,pokemonTypes,pokemonForTypes,representative,spriteUrl} from '../src/pokemon.js';
+import {defenderPortraits} from '../src/defender-portraits.js';
 import {typesFor,dualEffectiveness} from '../src/data.js';
 
 test('Defending sprites match the complete typing used by the question',()=>{
@@ -52,12 +53,61 @@ test('A Grass/Water target resolves to one Lotad only in games that support it',
   assert.equal(pokemonForTypes(['Grass','Water'], '2')?.name, 'Lotad');
 });
 
-test('Restricted game rosters can choose another exact match or a type-only target', () => {
+test('Restricted game rosters can choose another exact species or form', () => {
   // Tangela is the first pure Grass example in the bundled roster.
   assert.equal(pokemonForTypes(['Grass'], '6', 'lets-go-pikachu-lets-go-eevee')?.name, 'Tangela');
-  assert.equal(pokemonForTypes(['Grass'], '6', 'scarlet-violet'), undefined);
+  assert.equal(pokemonForTypes(['Grass'], '6', 'scarlet-violet')?.name, 'Chikorita');
   assert.equal(pokemonForTypes(['Bug','Flying'], '6', 'scarlet-violet')?.name, 'Scyther');
-  assert.equal(pokemonForTypes(['Ice'], '6', 'lets-go-pikachu-lets-go-eevee'), undefined);
+  assert.equal(pokemonForTypes(['Ice'], '6', 'lets-go-pikachu-lets-go-eevee')?.name, 'Alolan Vulpix');
   assert.equal(pokemonForTypes(['Ice'], '6', 'scarlet-violet')?.name, 'Glaceon');
   assert.ok(availablePokemon('2','crystal').every(p => p.generation <= 2));
+});
+
+test('Every supported game supplies every exact single or dual typing in its PokéAPI form and learnset census', () => {
+  const census = [
+    ['1','red-blue',33], ['1','yellow',33], ['2','crystal',55], ['2','black-2-white-2',110],
+    ['6','omega-ruby-alpha-sapphire',133], ['6','lets-go-pikachu-lets-go-eevee',52],
+    ['6','scarlet-violet',151], ['6',undefined,162]
+  ];
+  for (const [era, game, expected] of census) {
+    const types = typesFor(era);
+    let count = 0;
+    for (const [i, a] of types.entries()) {
+      for (const ds of [[a], ...types.slice(i + 1).map(b => [a,b])]) {
+        const p = pokemonForTypes(ds, era, game);
+        if (!p) continue;
+        assert.deepEqual(pokemonTypes(p, era).sort(), [...ds].sort(), p.name);
+        assert.equal(pokemonForTypes([...ds].reverse(), era, game), p);
+        count++;
+      }
+    }
+    assert.equal(count, expected, game ?? 'era-wide');
+  }
+});
+
+test('Regional and transformed forms are available only when the named game supports that exact typing', () => {
+  for (const game of ['lets-go-pikachu-lets-go-eevee','scarlet-violet']) {
+    const alola = pokemonForTypes(['Electric','Rock'], '6', game);
+    assert.equal(alola.name, 'Alolan Geodude');
+    assert.match(spriteUrl(alola), /\/10109\.png$/);
+  }
+  assert.equal(pokemonForTypes(['Rock','Electric'],'6','omega-ruby-alpha-sapphire'), undefined);
+  assert.equal(pokemonForTypes(['Rock','Electric'],'2'), undefined);
+  assert.equal(pokemonForTypes(['Rock','Electric'],'1','scarlet-violet'), undefined);
+  assert.equal(pokemonForTypes(['Rock','Ground'],'1','red-blue').name, 'Geodude');
+  assert.equal(pokemonForTypes(['Dragon','Fairy'],'6','omega-ruby-alpha-sapphire').name, 'Mega Altaria');
+  assert.equal(pokemonForTypes(['Dragon','Fairy'],'6','scarlet-violet'), undefined);
+});
+
+test('Every supplemental defender loads one local PNG in either motion setting and has a form-specific source', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../assets/pokemon/sources.json', import.meta.url),'utf8'));
+  for (const p of defenderPortraits) {
+    assert.equal(spriteUrl(p, true), spriteUrl(p, false));
+    const data = readFileSync(new URL(spriteUrl(p)));
+    assert.equal(data.subarray(1,4).toString(), 'PNG', p.name);
+    assert.ok(data.readUInt32BE(16) > 1 && data.readUInt32BE(20) > 1, p.name);
+    const source = manifest.find(file => file.file === p.id + '.png');
+    assert.ok(source.source.endsWith('/pokemon/' + p.id + '.png'), p.name);
+    assert.equal(data.length, source.bytes, p.name);
+  }
 });
