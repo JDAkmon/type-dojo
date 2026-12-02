@@ -53,7 +53,7 @@ const memories = {
  'Grass>Water':'Plants drink up water.', 'Grass>Ground':'Roots break through soil.', 'Grass>Rock':'Roots crack a stone path.',
  'Ice>Grass':'Frost kills tender plants.', 'Ice>Ground':'The ground freezes solid.', 'Ice>Flying':'Icy wings cannot stay aloft.', 'Ice>Dragon':'Picture a cold-blooded dragon shivering.',
  'Fighting>Normal':'Picture a trained boxer sparring with a first-timer. The boxer spots an opening and lands a clean jab.', 'Fighting>Ice':'A karate chop breaks a block of ice.', 'Fighting>Rock':'A martial artist breaks a stone slab.', 'Fighting>Dark':'A hero fights dirty tricks.', 'Fighting>Steel':'A strong fighter bends a steel bar.',
- 'Poison>Grass':'Toxins make a plant wilt.', 'Poison>Fairy':'Poison spoils a magical forest.', 'Poison>Bug':'Picture bug spray hitting a bug. Poison hits Bug for 2× in Generation I.',
+ 'Poison>Grass':'Toxins make a plant wilt.', 'Poison>Fairy':'Poison spoils a magical forest.', 'Poison>Bug':'Picture bug spray scattering a swarm. In Generation I, Poison hits Bug for 2×. Reverse the move and Bug also hits Poison for 2×.',
  'Ground>Fire':'Throw soil over a campfire to smother it.', 'Ground>Electric':'Picture a Ground attack burying a live wire and draining its charge.', 'Ground>Poison':'Picture the earth burying a toxic spill.', 'Ground>Rock':'An earthquake splits a boulder.', 'Ground>Steel':'An earthquake buckles steel beams.',
  'Flying>Grass':'A bird plucks leaves from a plant.', 'Flying>Fighting':'Picture a bird diving past the guard of a fighter who expects punches from the front.', 'Flying>Bug':'Birds eat bugs.',
  'Psychic>Fighting':'Brains over brawn: the boxer raises both gloves, but the psychic lifts the boxer off the mat with a thought.', 'Psychic>Poison':'Mind over venom. Picture a Psychic move taking the shape of a peacock of light. It pins the Poison-type Arbok by its hood.',
@@ -78,7 +78,7 @@ const resistanceMemories = {
  'Ground>Grass':'Roots hold soil together against an earth attack.', 'Ground>Bug':'Picture a burrowing bug comfortable in shifting soil.',
  'Flying>Electric':'A bird has trouble flying through a lightning storm.', 'Flying>Rock':'A solid cliff withstands wind and wings.', 'Flying>Steel':'Metal armor withstands a wing strike.',
  'Psychic>Psychic':'A trained mind recognizes another mind’s tricks.', 'Psychic>Steel':'Imagine a metal helmet shielding the mind.',
- 'Bug>Fire':'An attacking bug hesitates at the heat.', 'Bug>Fighting':'Picture a fighter brushing an insect aside.', 'Bug>Poison':'Picture fumes from the Poison defender thinning out an attacking swarm. This resistance starts in Generation II.', 'Bug>Flying':'A bird snaps up some of an incoming swarm.', 'Bug>Ghost':'Picture a bug grazing the edge of a spirit.', 'Bug>Steel':'A little bite barely dents metal.', 'Bug>Fairy':'Imagine a magical forest calming the attacking swarm.',
+ 'Bug>Fire':'An attacking bug hesitates at the heat.', 'Bug>Fighting':'Picture a fighter brushing an insect aside.', 'Bug>Poison':'From Generation II onward, the Poison defender’s fumes thin out the incoming swarm. When Poison attacks Bug instead, it deals 1×.', 'Bug>Flying':'A bird snaps up some of an incoming swarm.', 'Bug>Ghost':'Picture a bug grazing the edge of a spirit.', 'Bug>Steel':'A little bite barely dents metal.', 'Bug>Fairy':'Imagine a magical forest calming the attacking swarm.',
  'Rock>Fighting':'A fighter breaks the incoming stone.', 'Rock>Ground':'The earth absorbs a falling rock.', 'Rock>Steel':'A steel shield stops the stone.',
  'Ghost>Dark':'Imagine a dark cloak dimming a Ghost’s eerie glow.', 'Dragon>Steel':'A dragon’s claws scrape against a steel shield.',
  'Dark>Fighting':'A disciplined fighter resists dirty tricks.', 'Dark>Dark':'A sneaky creature already knows those tricks.', 'Dark>Fairy':'A fairy’s light holds back dark tricks.',
@@ -95,7 +95,7 @@ const neutralMemories = {
   'Water>Flying':'A splash can still hit something in the air. Flying’s immunity applies to Ground attacks.',
   'Psychic>Bug':'A psychic can hit a pure Bug normally in every era. Beedrill takes extra damage from Psychic because its second type is Poison.',
   'Poison>Psychic':'Turn the scene around: Arbok spits venom at the psychic. The venom lands at full strength.',
-  'Poison>Bug':'The bug spray memory hook applies only to Generation I. From Generation II onward, Bug is neutral to Poison attacks.'
+  'Poison>Bug':'Only in Generation I did Poison deal extra damage to Bug. From Generation II onward, reversing this attack gives Bug → Poison for ½×.'
 };
 export function mnemonic(attack,defend,era='6') {
   const value=effectiveness(attack,defend,era);

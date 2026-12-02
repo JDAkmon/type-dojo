@@ -57,10 +57,10 @@ function chartHistoryClue(attack, defender, era) {
     : 'From Generation II onward, picture Fire melting part of an incoming ice shard. How much of the hit gets through?';
   if (pair === 'Bug>Poison' || pair === 'Poison>Bug') {
     if (era === '1') return attack === 'Bug'
-      ? 'Generation I: the swarm cracks open a poison vial. Who takes the hit when Bug attacks?'
-      : 'Generation I: bug spray scatters a swarm. Who takes the hit when Poison attacks?';
+      ? 'Generation I gives each side a weakness to the other. This time the swarm cracks the poison vial. Which side is defending?'
+      : 'Generation I gives each side a weakness to the other. This time the bug spray hits the swarm. Which side is defending?';
     return attack === 'Bug' ? 'From Generation II onward, the Poison defender’s fumes thin out an incoming swarm. How much of the swarm reaches it?'
-      : 'The old bug-spray rule changed after Generation I. Does pure Bug still have a weakness to Poison in this era?';
+      : 'From Generation II onward, Poison lost its old advantage over Bug. Picture a drop of poison landing on Caterpie like an ordinary hit. Which type is defending this time?';
   }
   if (defender === 'Steel' && (attack === 'Ghost' || attack === 'Dark')) return era === '2'
     ? `In Generations II–V, picture steel armor dulling an incoming ${attack} attack. How much gets through?`

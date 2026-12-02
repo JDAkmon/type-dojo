@@ -153,6 +153,7 @@ function learn() {
         ${typeCast(lesson.types, 'lesson-cast')}
         <h2>A little understanding goes a long way.</h2>
         <p class="lesson-text">${text}</p>
+        ${lesson.id === 'strange' ? `<p class="lesson-text"><strong>${ERAS[state.era].short}:</strong> A Poison move hits pure Bug for ${multiplier(effectiveness('Poison','Bug',state.era))}. A Bug move hits pure Poison for ${multiplier(effectiveness('Bug','Poison',state.era))}. Read the two arrows separately.</p>` : ''}
         <div class="damage-guide">${[2, 1, .5, 0].map(value => `<div class="damage-cell effect-${value === .5 ? 'half' : value}"><b>${multiplier(value)}</b><span>${LABELS[value]}</span></div>`).join('')}</div>
         <div class="notice">${typeText(ERAS[state.era].description)}</div>
         <div class="result-actions">
