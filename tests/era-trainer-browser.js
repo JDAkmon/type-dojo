@@ -14,30 +14,71 @@ async function valuesFor(page, key) {
   return Promise.all(['from','to'].map(direction => row.locator(`[data-era-value="${direction}"]`).innerText()));
 }
 
-async function resumePractice(page, base, mode, questions) {
+async function resumePractice(page, base, mode, questions, era = '6') {
   await page.goto(base+'#practice');
-  const round = makeSession(mode,'6',questions);
+  const round = makeSession(mode,era,questions);
   await page.evaluate(({key,round}) => sessionStorage.setItem(key,JSON.stringify(round)), {key:SESSION_KEY,round});
   await page.reload();
   await page.locator('.battle-scene').waitFor();
+}
+
+async function assertDefendingTypes(page, types) {
+  const labels = page.locator('.battle-types > div').last().locator('.type-badge');
+  assert.deepEqual(await labels.allTextContents(), types);
+  for (const [index,type] of types.entries()) {
+    const images = labels.nth(index).locator('img');
+    assert.equal(await images.count(),1);
+    const src = await images.getAttribute('src');
+    assert.equal(new URL(src,page.url()).pathname,`/type-dojo/assets/type-emoji/${type.toLowerCase()}.svg`);
+    assert.equal(await images.getAttribute('alt'),'');
+  }
 }
 
 async function assertCharizardTypes(page) {
   const defender = page.locator('.battle-actor.defender');
   assert.equal(await defender.locator('.actor-name').innerText(),'Charizard');
   assert.match(await defender.locator('img.pokemon-sprite').getAttribute('src'),/\/6\.(png|gif)$/);
-  const labels = page.locator('.battle-types > div').last().locator('.type-badge');
-  assert.deepEqual(await labels.allTextContents(),['Fire','Flying']);
-  for (const [index,type] of ['fire','flying'].entries()) {
-    const images = labels.nth(index).locator('img');
-    assert.equal(await images.count(),1);
-    const src = await images.getAttribute('src');
-    assert.equal(new URL(src,page.url()).pathname,`/type-dojo/assets/type-emoji/${type}.svg`);
-    assert.equal(await images.getAttribute('alt'),'');
-  }
+  await assertDefendingTypes(page, ['Fire','Flying']);
 }
 
 export async function runEraTrainerChecks(run, base) {
+  await run('A Grass/Water battle depicts Lotad where available and type-only targets show elemental symbols', async page => {
+    for (const era of ['1','2','6']) {
+      const questions = [{a:'Fire',ds:['Grass','Water']}, {a:'Ice',ds:['Water','Grass']}];
+      // The named Dragon example is from Crystal; the modern Water example is from Let's Go.
+      if (era === '2') questions.push({a:'Dragon',ds:['Grass','Water']});
+      if (era === '6') questions.push({a:'Water',ds:['Water','Grass']});
+      await resumePractice(page,base,'dual',questions,era);
+      for (const {a, ds} of questions) {
+        const defender = page.locator('.battle-actor.defender');
+        const speciesImages = page.locator('.battle-types > div').last().locator('img[src*="/assets/pokemon/"]');
+        assert.equal(await defender.count(),1);
+        const typeOnly = era === '1' || a === 'Dragon' || a === 'Water';
+        assert.equal(await speciesImages.count(),typeOnly ? 0 : 1);
+        if (typeOnly) {
+          assert.equal(await defender.locator('.actor-name').innerText(),'Type-only target');
+          assert.ok(await defender.locator('.dummy-ball').isVisible());
+        } else {
+          assert.equal(await defender.locator('.actor-name').innerText(),'Lotad');
+          assert.match(await speciesImages.getAttribute('src'),/\/270\.(gif|png)$/);
+          await speciesImages.evaluate(image => image.decode());
+        }
+        await assertDefendingTypes(page, ds);
+        await page.locator(`[data-answer="${a === 'Water' ? 0.25 : 1}"]`).click();
+        await page.locator('.feedback.good').waitFor();
+        await page.locator('[data-action="next"]').click();
+      }
+    }
+    await resumePractice(page,base,'defense',[{a:'Normal',ds:['Ghost']}],'1');
+    const defenderSide = page.locator('.battle-types > div').last();
+    assert.equal(await defenderSide.locator('img[src*="/assets/pokemon/"]').count(),0);
+    assert.equal(await defenderSide.locator('.actor-name').innerText(),'Type-only target');
+    assert.ok(await defenderSide.locator('.dummy-ball').isVisible());
+    await assertDefendingTypes(page,['Ghost']);
+    await page.locator('[data-answer="0"]').click();
+    await page.locator('.feedback.good').waitFor();
+  }, {viewport:{width:320,height:568}});
+
   await run('Regular practice teaches generation changes after correct and incorrect answers and opens the exception trainer', async page => {
     await resumePractice(page,base,'attack',[
       {a:'Ghost',ds:['Steel']}, {a:'Bug',ds:['Poison']}, {a:'Water',ds:['Fire']}

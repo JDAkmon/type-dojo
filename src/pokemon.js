@@ -18,7 +18,8 @@ export const POKEMON = [
   [147,'Dratini',['Dragon'],1], [149,'Dragonite',['Dragon','Flying'],1],
   [197,'Umbreon',['Dark'],2], [200,'Misdreavus',['Ghost'],2],
   [185,'Sudowoodo',['Rock'],2], [227,'Skarmory',['Steel','Flying'],2],
-  [260,'Swampert',['Water','Ground'],3], [302,'Sableye',['Dark','Ghost'],3],
+  [260,'Swampert',['Water','Ground'],3], [270,'Lotad',['Water','Grass'],3],
+  [302,'Sableye',['Dark','Ghost'],3],
   [376,'Metagross',['Steel','Psychic'],3], [379,'Registeel',['Steel'],3],
   [448,'Lucario',['Fighting','Steel'],4], [460,'Abomasnow',['Grass','Ice'],4],
   [471,'Glaceon',['Ice'],4], [598,'Ferrothorn',['Grass','Steel'],5],
@@ -31,12 +32,25 @@ export function pokemonTypes(pokemon, era) {
   if(pokemon.id===81 && era==='1') return ['Electric'];
   return [...pokemon.types];
 }
-export function availablePokemon(era) {
-  const max=era==='1'?1:era==='2'?5:9;
-  return POKEMON.filter(p=>p.generation<=max);
+const versionGenerations = {
+  'red-blue':1, yellow:1, crystal:2, 'black-2-white-2':5,
+  'omega-ruby-alpha-sapphire':6, 'lets-go-pikachu-lets-go-eevee':7, 'scarlet-violet':9
+};
+// Bundled base forms without a Scarlet/Violet learnset, including DLC. See assets/ATTRIBUTION.md.
+const absentFromScarletViolet = new Set([10,12,15,16,63,66,95,114,124,598]);
+
+export function availablePokemon(era, versionGroup) {
+  const chartMax = era === '1' ? 1 : era === '2' ? 5 : 9;
+  const max = Math.min(chartMax, versionGenerations[versionGroup] ?? chartMax);
+  return POKEMON.filter(p => {
+    if (p.generation > max) return false;
+    if (versionGroup === 'lets-go-pikachu-lets-go-eevee') return p.id <= 151 || p.id === 808 || p.id === 809;
+    if (versionGroup === 'scarlet-violet') return !absentFromScarletViolet.has(p.id);
+    return true;
+  });
 }
-export function pokemonForTypes(types, era) {
-  return availablePokemon(era).find(p=>{
+export function pokemonForTypes(types, era, versionGroup) {
+  return availablePokemon(era, versionGroup).find(p=>{
     const actual=pokemonTypes(p,era);
     return actual.length===types.length && types.every(t=>actual.includes(t));
   });

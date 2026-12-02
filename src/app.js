@@ -48,7 +48,18 @@ function saveSettings(){try{localStorage.setItem('type-dojo-settings-v1',JSON.st
 function sprite(p,cls='',alt=null){p=typeof p==='number'?byId(p):p;if(!p)return '';return `<img class="pokemon-sprite ${animationEnabled()?'animated':'still'} ${cls}" src="${spriteUrl(p,animationEnabled())}" width="96" height="96" alt="${esc(alt===null?p.name:alt)}" draggable="false">`;}
 function buddyPicker(){return `<div class="buddy-picker"><span>CHOOSE YOUR STUDY BUDDY</span><div>${BUDDIES.map(id=>`<button class="buddy-choice ${settings.buddy===id?'chosen':''}" data-buddy="${id}" aria-label="Choose ${byId(id).name} as your study buddy" aria-pressed="${settings.buddy===id}">${sprite(id,'','')}<span>${byId(id).name}</span>${settings.buddy===id?icon('check'):''}</button>`).join('')}</div></div>`;}
 function typeCast(types,cls=''){return `<div class="pokemon-cast ${cls}">${types.filter(t=>typesFor(state.era).includes(t)).map(t=>{const p=representative(t,state.era);return `<div class="cast-member" style="--type:${COLORS[t]}">${sprite(p,'','')}<span>${p.name}</span><div class="cast-types">${pokemonTypeBadges(pokemonTypes(p,state.era))}</div></div>`;}).join('')}</div>`;}
-function battleActor(types,attacking=false,pokemonId=null){const p=pokemonId?byId(pokemonId):attacking?(byId(moveExample(types[0],state.era)?.pokemonId)||representative(types[0],state.era)):pokemonForTypes(types,state.era);return `<div class="battle-actor ${attacking?'attacker':'defender'}" style="--type:${COLORS[types[0]]}"><span class="battle-platform"></span>${p?sprite(p,'',''):`<div class="target-dummy"><span class="dummy-ball"></span></div>`}<span class="actor-name">${p?p.name:'Practice target'}</span></div>`;}
+function battleActor(type, pokemon, attacking = false) {
+  const portrait = pokemon ? sprite(pokemon, '', '') : '<div class="target-dummy" aria-hidden="true"><span class="dummy-ball"></span></div>';
+  return `<div class="battle-actor ${attacking ? 'attacker' : 'defender'}" style="--type:${COLORS[type]}">
+    <span class="battle-platform"></span>${portrait}<span class="actor-name">${pokemon?.name ?? 'Type-only target'}</span>
+  </div>`;
+}
+function battleDefender(types, pokemon, label = 'DEFENDING TARGET') {
+  const badges = types.map(type => typeSymbolBadge(type, true)).join(' ');
+  return `<div><span class="small eyebrow">${label}</span>${battleActor(types[0], pokemon)}
+    <span class="battle-move-name battle-target-label">${types.length === 1 ? 'Defending type' : 'Defending types'}</span>
+    <div>${badges}</div></div>`;
+}
 function typeSpotlight(type){const p=representative(type,state.era);return `<div class="pokemon-spotlight" style="--type:${COLORS[type]}"><div class="spotlight-sprite">${sprite(p,'','')}</div><div><span class="eyebrow">MEET THE TYPE</span><h3>${p.name}</h3><p>A familiar face for ${typeText(type)}. ${pokemonTypes(p,state.era).length>1?'This Pokémon has two types—both matter in a real battle.':'A single-type example to make the matchup stick.'}</p><div>${pokemonTypeBadges(pokemonTypes(p,state.era))}</div></div><span class="dex-number">#${String(p.id).padStart(3,'0')}</span></div>`;}
 
 let storageOK=true,state=freshState(),unreadableRaw=null;
@@ -452,6 +463,8 @@ function sessionView(){const x=session;
 if (x.index >= x.questions.length) return resultView(x);
 if (x.mode === 'moves') return moveBattleView();
 const q = x.questions[x.index], move = moveExample(q.a, state.era);
+const attacker = byId(move?.pokemonId) ?? representative(q.a, state.era);
+const defender = pokemonForTypes(q.ds, state.era, move?.versionGroup);
 const defending = x.mode === 'defense';
 const label = x.lesson ? 'GROUND ZERO' : x.mode === 'daily' ? 'DAILY GYM · '+x.dailyDay+' UTC' : x.mode === 'challenge' ? 'TYPE HERO CHALLENGE' : x.mode === 'focus' ? 'YOUR STUDY PLAN' : x.mode === 'immunity' ? 'IMMUNITY DETECTIVE' : x.mode.toUpperCase()+' PRACTICE';
 return `${questionHeader(label)}<section class="battle-panel">
@@ -459,9 +472,9 @@ return `${questionHeader(label)}<section class="battle-panel">
   <h1>${defending?'How much damage does your Pokémon take?':'How effective is this attack?'}</h1>
   <p>${move?`<strong>${esc(move.pokemonName)} used ${esc(move.move)}!</strong> `:''}A ${typeText(q.a)}-type ${move?'attack':'chart example'} hits a ${typeText(q.ds.join(' / '))}-type ${defending?'Pokémon on your team':'target'}.</p>
   <div class="battle-scene${x.answers[x.index]?.correct?' battle-success':''}"><span class="battle-scene-label">TYPE DOJO · TRAINING BATTLE</span>
-    <div class="battle-types"><div><span class="small eyebrow">ATTACKING POKÉMON</span>${battleActor([q.a],true)}<b class="battle-move-name">${move?esc(move.move):'Dragon chart practice'}</b>${badge(q.a,true)}</div>
+    <div class="battle-types"><div><span class="small eyebrow">ATTACKING POKÉMON</span>${battleActor(q.a, attacker, true)}<b class="battle-move-name">${move?esc(move.move):'Dragon chart practice'}</b>${badge(q.a,true)}</div>
       <span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span>
-      <div><span class="small eyebrow">${defending?'YOUR POKÉMON':'DEFENDING TARGET'}</span>${battleActor(q.ds)}<span class="battle-move-name battle-target-label">Defending types</span><div>${pokemonTypeBadges(q.ds,true)}</div></div>
+      ${battleDefender(q.ds, defender, defending ? 'YOUR TARGET' : 'DEFENDING TARGET')}
     </div>${x.answers[x.index]?.correct?correctStamp:''}
   </div>${moveInfo(move)}<div class="question-turn">${questionTurn(q)}</div></section>`;
 }
@@ -589,7 +602,7 @@ function moveBattleView(){
   const q = session.questions[session.index], partner = byId(q.pokemonId);
   return `${questionHeader('PICK THE MOVE')}
     <section class="battle-panel move-choice-panel"><div class="eyebrow">THINK LIKE A TRAINER</div><h1>Which move has the best type advantage?</h1><p>Choose a move for <strong>${esc(partner.name)}</strong> using its type multiplier.</p>
-    <div class="battle-scene${session.answers[session.index]?.correct?' battle-success':''}"><span class="battle-scene-label">${esc(q.game)} · TRAINING BATTLE</span><div class="battle-types"><div><span class="small eyebrow">YOUR ATTACKER</span>${battleActor(pokemonTypes(partner,state.era),true,partner.id)}<div class="move-caption">${moveCaption(q)}</div></div><span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span><div><span class="small eyebrow">DEFENDING TARGET</span>${battleActor(q.ds,false,q.targetId)}<span class="battle-move-name battle-target-label">Defending types</span><div>${pokemonTypeBadges(q.ds,true)}</div></div></div></div>
+    <div class="battle-scene${session.answers[session.index]?.correct?' battle-success':''}"><span class="battle-scene-label">${esc(q.game)} · TRAINING BATTLE</span><div class="battle-types"><div><span class="small eyebrow">YOUR ATTACKER</span>${battleActor(pokemonTypes(partner,state.era)[0], partner, true)}<div class="move-caption">${moveCaption(q)}</div></div><span class="battle-arrow">${icon('arrow')}<small>ATTACK</small></span>${battleDefender(q.ds, byId(q.targetId))}</div></div>
     <div class="question-turn">${questionTurn(q)}</div></section>`;
 }
 function moveInfo(move){

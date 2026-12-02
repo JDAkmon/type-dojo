@@ -350,6 +350,16 @@
     "bytes": 45675
   },
   {
+    "file": "270.png",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/270.png",
+    "bytes": 509
+  },
+  {
+    "file": "270.gif",
+    "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/270.gif",
+    "bytes": 22765
+  },
+  {
     "file": "302.png",
     "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/302.png",
     "bytes": 628
