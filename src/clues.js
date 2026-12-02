@@ -18,12 +18,12 @@ const prompts = {
   'Rock>Electric': 'The move is a thrown stone. Does it have the same effect on an Electric target as an earthquake?',
   'Ground>Flying': 'Picture an earthquake beneath a bird in flight. Can the shaking ground reach it?',
   'Flying>Ground': 'Picture a bird diving at a target on the ground. Can the bird reach the target?',
-  'Normal>Ghost': 'Imagine Snorlax charging at a see-through ghost. What will its shoulder hit?',
+  'Normal>Ghost': 'Picture Snorlax dropping onto a see-through ghost with Body Slam. What will Snorlax land on?',
   'Fighting>Ghost': 'A boxer lines up a jab with a ghost’s chin. What will the glove feel?',
   'Ghost>Normal': 'A ghost reaches out to tap a sleeping Snorlax. Will Snorlax feel the tap and wake up?',
   'Ghost>Fighting': 'Now the boxer is defending. Picture a shadow flying at the boxer’s chin. Whose move was it that passed through the ghost?',
   'Fighting>Normal': 'A trained boxer sees a first-timer leave their guard wide open. Who has the advantage?',
-  'Normal>Fighting': 'This time Snorlax is attacking. Would a pair of boxing gloves protect the boxer from a shoulder-first Tackle?',
+  'Normal>Fighting': 'This time Snorlax is attacking. Would boxing gloves protect the boxer from Snorlax’s Body Slam?',
   'Flying>Bug': 'Picture a bird swooping toward an insect. Which one is the natural prey?',
   'Rock>Flying': 'Think of a stone striking a wing. Which side is taking the hit?',
   'Fighting>Rock': 'Picture a martial artist chopping a stone slab. What happens to the slab?',
@@ -45,23 +45,31 @@ const prompts = {
   'Steel>Fairy': 'Think of iron breaking a fairy’s enchantment. Which side is attacking?',
 };
 
-function singleClue(attack, defender, era) {
+function chartHistoryClue(attack, defender, era) {
   const pair = `${attack}>${defender}`;
+  if (pair === 'Bug>Psychic') return 'Imagine a buzzing bug breaking a psychic’s concentration. Who loses focus? This matchup has stayed the same since Generation I.';
+  if (pair === 'Psychic>Bug') return 'A Psychic move is coming at pure Bug. Think of Caterpie, then Beedrill: which one also has the Poison typing that Psychic exploits? This distinction holds in every era.';
   if (pair === 'Ghost>Psychic') return era === '1'
-    ? 'Think back to Red, Blue, and Yellow. Did a Ghost attack actually connect with a Psychic target in those games?'
+    ? 'You are using Generation I. If you remember Ghost moves haunting Psychic targets, that rule starts in Generation II. Could the earlier hit connect?'
     : 'Picture a haunting breaking someone’s concentration. You are using the chart from Generation II or later.';
   if (pair === 'Ice>Fire') return era === '1'
-    ? 'Fire gained its resistance to Ice in Generation II. Which chart is this question using?'
-    : 'Picture the Fire defender melting an incoming shard of ice. How much of the hit gets through?';
+    ? 'This is Generation I, before Fire gained its resistance to Ice. Would the flame soften this hit yet?'
+    : 'From Generation II onward, picture Fire melting part of an incoming ice shard. How much of the hit gets through?';
   if (pair === 'Bug>Poison' || pair === 'Poison>Bug') {
-    if (era === '1') return 'In the original games, picture bug spray hurting a swarm and the swarm cracking the vial. Which side is attacking this time?';
-    return attack === 'Bug' ? 'Picture fumes from the Poison defender thinning out an incoming swarm. How much of the swarm reaches it?'
+    if (era === '1') return attack === 'Bug'
+      ? 'Generation I: the swarm cracks open a poison vial. Who takes the hit when Bug attacks?'
+      : 'Generation I: bug spray scatters a swarm. Who takes the hit when Poison attacks?';
+    return attack === 'Bug' ? 'From Generation II onward, the Poison defender’s fumes thin out an incoming swarm. How much of the swarm reaches it?'
       : 'The old bug-spray rule changed after Generation I. Does pure Bug still have a weakness to Poison in this era?';
   }
   if (defender === 'Steel' && (attack === 'Ghost' || attack === 'Dark')) return era === '2'
-    ? `Picture steel armor dulling an incoming ${attack} attack. This is the older Steel chart.`
+    ? `In Generations II–V, picture steel armor dulling an incoming ${attack} attack. How much gets through?`
     : `Steel’s defenses changed in Generation VI. Does it still resist incoming ${attack} moves?`;
-  if (prompts[pair]) return prompts[pair];
+}
+
+function singleClue(attack, defender, era) {
+  const specific = chartHistoryClue(attack, defender, era) ?? prompts[`${attack}>${defender}`];
+  if (specific) return specific;
 
   // Give one complete, era-correct chart group as a foothold for an unfamiliar pair.
   const types = typesFor(era);
@@ -75,5 +83,7 @@ function singleClue(attack, defender, era) {
 
 export function recallClue(attack, defenders, era) {
   if (defenders.length === 1) return singleClue(attack, defenders[0], era);
-  return `Keep ${attack} as the move. First picture it hitting pure ${defenders[0]}, then pure ${defenders[1]}. Multiply both matchup factors to get the final multiplier.`;
+  const steps = `Keep ${attack} as the move. First picture it hitting pure ${defenders[0]}, then pure ${defenders[1]}. Multiply both matchup factors to get the final multiplier.`;
+  const history = defenders.map(defender => chartHistoryClue(attack, defender, era)).filter(Boolean);
+  return [steps, ...history].join(' ');
 }
