@@ -21,10 +21,14 @@ export function buildMoveSession(era,bucket,count=8,random=Math.random){
   return chosen.map(q=>({...q,moves:q.moves.map(m=>({m,r:random()})).sort((a,b)=>a.r-b.r).map(x=>x.m)})).map(q=>({q,r:random()})).sort((a,b)=>a.r-b.r).map(x=>x.q);
 }
 
-export function recordMoveChoice(bucket,q,index,now=Date.now()){
+export function evaluateMoveChoice(q,index){
   const selected=q.moves[index];
   if(!selected)throw new Error('Choose an available move.');
-  const correct=selected.value===q.value;
+  return {value:selected.value,correct:selected.value===q.value,assisted:false,moveIndex:index};
+}
+
+export function recordMoveChoice(bucket,q,index,now=Date.now()){
+  const answer=evaluateMoveChoice(q,index),selected=q.moves[index],correct=answer.correct;
   bucket.battles??={attempts:0,correct:0};
   bucket.battles.attempts++;bucket.battles.correct+=Number(correct);
   if(correct){
@@ -37,7 +41,7 @@ export function recordMoveChoice(bucket,q,index,now=Date.now()){
     bucket.xp+=2;
     const day=new Date(now).toLocaleDateString('en-CA');if(!bucket.days.includes(day))bucket.days.push(day);
   }
-  return {value:selected.value,correct,assisted:false,moveIndex:index};
+  return answer;
 }
 
 // Only compare eras where every type in the question exists.

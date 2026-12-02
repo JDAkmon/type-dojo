@@ -3,7 +3,8 @@ import {evolutionStage} from './journey.js';
 import {courseStatus, lessonQuestions} from './progress.js';
 import {makeSession} from './session.js';
 
-export function captureCheckpoint(state, lessonId, session) {
+export function captureCheckpoint(state, lessonId, activeSession) {
+  const session = activeSession?.originalRound ?? activeSession;
   const era = state.era;
   const course = courseStatus(state.eras[era], era);
   const round = session?.mode === 'lesson' && session.era === era ? session : null;

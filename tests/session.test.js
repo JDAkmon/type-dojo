@@ -3,9 +3,94 @@ import assert from 'node:assert/strict';
 import {LESSONS} from '../src/data.js';
 import {freshState,lessonQuestions,buildSession} from '../src/progress.js';
 import {buildMoveSession} from '../src/battles.js';
-import {makeSession,finalizeSession,restoreSession,canRetry} from '../src/session.js';
+import {makeSession,makeDailySession,makeMissedRetake,finalizeSession,restoreSession,canRetry} from '../src/session.js';
+import {captureCheckpoint,prepareCheckpoint} from '../src/course-checkpoint.js';
 
 const answer = q => ({value:q.value,correct:true,assisted:false});
+
+function finishForTest(round, wrongIndices, bucket) {
+  round.answers = round.questions.map((q, index) => {
+    if (q.moves) {
+      const moveIndex = q.moves.findIndex(m => (m.value !== q.value) === wrongIndices.includes(index));
+      return {moveIndex, value:q.moves[moveIndex].value, correct:!wrongIndices.includes(index), assisted:false};
+    }
+    return wrongIndices.includes(index) ? {value:q.value === 0 ? 1 : 0, correct:false, assisted:false} : answer(q);
+  });
+  round.index = round.questions.length;
+  finalizeSession(round, bucket);
+}
+
+test('Missed-only retakes narrow after each summary, keep one original quiz, and use first answers', () => {
+  const bucket = freshState().eras['6'];
+  const questions = lessonQuestions(LESSONS[0], '6');
+  const round = makeSession('lesson','6',questions,'basics');
+  assert.equal(makeMissedRetake(round), null);
+  finishForTest(round, [1,3,4], bucket);
+  round.answers[0].assisted = true;
+  const original = structuredClone(round);
+  const first = makeMissedRetake(round);
+  assert.deepEqual(first.questions, [questions[1],questions[3],questions[4]]);
+  assert.deepEqual(restoreSession(first), first);
+  assert.equal(first.lesson, null);
+  finishForTest(first, [1], bucket);
+  const second = makeMissedRetake(first);
+  assert.deepEqual(second.questions, [questions[3]]);
+  assert.equal(second.originalRound, round);
+  assert.deepEqual(restoreSession(second), second);
+  finishForTest(second, [], bucket);
+  assert.equal(makeMissedRetake(second), null);
+  assert.deepEqual(round, original);
+  assert.deepEqual(bucket.lessons, []);
+  assert.throws(() => restoreSession({...first,questions:[questions[0]],answers:[],index:0,finalized:false}), /retake question/);
+  assert.throws(() => restoreSession({...second,originalRound:first}), /retake/);
+});
+
+test('A Ground Zero checkpoint opened in a retake returns to the same course destination as the full result', () => {
+  for (const era of ['1','2','6']) for (const misses of [[0,1], [0,1,2]]) {
+    const state = freshState();
+    state.era = era;
+    const lesson = LESSONS[2];
+    const round = makeSession('lesson',era,lessonQuestions(lesson,era),lesson.id);
+    finishForTest(round, misses, state.eras[era]);
+    const retake = restoreSession(makeMissedRetake(round));
+    const original = captureCheckpoint(state,lesson.id,round);
+    const capture = captureCheckpoint(state,null,retake);
+    assert.deepEqual(capture,original);
+    const restored = prepareCheckpoint(freshState(),capture.checkpoint);
+    assert.equal(restored.lessonId,misses.length === 3 ? lesson.id : LESSONS[0].id);
+    assert.equal(restored.session,null);
+  }
+});
+
+test('Daily and challenge retakes preserve their original score and cannot award a second attempt or badge', () => {
+  const bucket = freshState().eras['2'];
+  const daily = makeDailySession('2', 1700000000000);
+  const challenge = makeSession('challenge','2',[...buildSession('attack','2',bucket,14), ...buildSession('dual','2',bucket,6)]);
+  for (const round of [daily, challenge]) {
+    finishForTest(round, [0,1,2,3,4], bucket);
+    const before = structuredClone(bucket);
+    const retake = makeMissedRetake(round);
+    assert.equal(retake.mode, 'attack');
+    finishForTest(retake, [], bucket);
+    assert.deepEqual(restoreSession(retake).originalRound.answers, round.answers);
+    assert.deepEqual(bucket, before);
+  }
+});
+
+test('Move retakes preserve the original battles and ordered moves across reload, including tied best moves', () => {
+  const bucket = freshState().eras['6'];
+  const round = makeSession('moves','6',buildMoveSession('6',bucket,8,()=>.5));
+  finishForTest(round, [0,2], bucket);
+  const retake = makeMissedRetake(round);
+  const restored = restoreSession(retake);
+  assert.equal(restored.mode,'moves');
+  assert.ok(restored.questions.some(q => q.moves.filter(move => move.value === q.value).length > 1));
+  assert.deepEqual(restored.questions.map(q=>q.moves), [round.questions[0].moves,round.questions[2].moves]);
+  assert.deepEqual(restored.originalRound.answers,round.answers);
+  const changed = structuredClone(retake);
+  changed.questions[0].moves.reverse();
+  assert.throws(() => restoreSession(changed), /retake question/);
+});
 
 test('A retry can resume only on a missed practice answer and preserves the original result',()=>{
   const questions = lessonQuestions(LESSONS[0],'6');

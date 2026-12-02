@@ -1,5 +1,6 @@
 import {runLearningBackBrowserTests} from './learning-back-browser.js';
 import {runCheckpointBrowserChecks} from './checkpoint-browser.js';
+import {runLessonChartChecks} from './lesson-charts-browser.js';
 import {runResultReviewChecks} from './result-review-browser.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -54,6 +55,7 @@ async function correctAnswer(page,era='6'){
 try{
   browser=await chromium.launch(launchOptions);
   await runCheckpointBrowserChecks(run,base);
+  await runLessonChartChecks(run,base);
   await runLearningBackBrowserTests(run,base);
   await runResultReviewChecks(run,base);
   await runNavigationBrowserChecks(run,base);
@@ -210,11 +212,21 @@ try{
     assert.equal(await page.locator('[data-action="hint"]').count(),0);
     for(let i=0;i<5;i++){await correctAnswer(page);if(i===2){await page.reload();assert.equal((await session(page)).answers.length,3);}await page.locator('[data-action="next"]').click();}
     const day=(await session(page)).dailyDay;assert.equal((await saved(page)).eras['6'].daily[day],5);
+    assert.equal(await page.locator('[data-action="retake-missed"]').count(),0);
     await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.sharedScore=text;}}}));
     await page.locator('[data-action="share-daily"]').click();assert.match(await page.evaluate(()=>window.sharedScore),/5\/5/);
     await page.locator('[data-action="again"]').click();
     for(let i=0;i<5;i++){const q=(await session(page)).questions[i];await page.locator(`[data-answer="${q.value===0?1:0}"]`).click();await page.locator('[data-action="next"]').click();}
     assert.equal((await saved(page)).eras['6'].daily[day],5);
+    const beforeCorrection=await saved(page);
+    await page.locator('[data-action="retake-missed"]').click();
+    for (const q of (await session(page)).questions) {
+      await page.locator(`[data-answer="${q.value}"]`).click();
+      await page.locator('[data-action="next"]').click();
+    }
+    assert.deepEqual(await saved(page),beforeCorrection);
+    await page.locator('[data-action="original-results"]').click();
+    assert.equal((await session(page)).dailyDay,day);
     const otherTab = await context.newPage();
     await otherTab.goto(base);
     await otherTab.locator('[data-action="restart-journey"]').click();

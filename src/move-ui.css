@@ -102,3 +102,39 @@
 .chart-legend .effect-1, .chart-cell.effect-1 { color: #50594f; }
 .chart-legend .effect-2, .chart-cell.effect-2 { color: #345923; }
 .type-chart tr:has(.chart-cell:is(:hover, :focus-visible)) > th { box-shadow: inset 3px 0 #647c5c; }
+
+.lesson-type-chart {
+  margin: 20px 0;
+  padding: 0 14px;
+  border: 1px solid #cfdbc4;
+  border-radius: 10px;
+  background: #f3f7ed;
+}
+.lesson-type-chart > summary {
+  padding: 13px 0;
+  color: #3b5947;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 650;
+}
+.lesson-type-chart > summary:focus-visible { outline: 3px solid #476747; outline-offset: 2px; }
+.lesson-type-chart > p { margin: 0 0 10px; color: #536151; font-size: 13px; }
+.lesson-type-chart > .chart-wrap { margin-bottom: 14px; }
+.lesson-dual-chart { width: 100%; border-collapse: collapse; color: #344938; font-size: 14px; }
+.lesson-dual-chart caption { padding: 12px 10px 6px; text-align: left; color: #516250; font-size: 13px; }
+.lesson-dual-chart th, .lesson-dual-chart td { padding: 7px 10px; text-align: left; }
+.lesson-dual-chart thead th { font-size: 12px; }
+.lesson-dual-chart tr + tr, .lesson-dual-chart tbody { border-top: 1px solid #e1e7d9; }
+.lesson-dual-chart .type-badge { font-size: 12px; }
+.lesson-defenders, .lesson-calculation { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 5px; }
+.lesson-calculation > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lesson-calculation .chart-cell { width: auto; min-width: 44px; height: 40px; font-size: 15px; }
+@media (max-width: 480px) {
+  .lesson-type-chart { padding-inline: 6px; }
+  .lesson-type-chart > summary, .lesson-type-chart > p { margin-inline: 4px; }
+  .lesson-dual-chart th, .lesson-dual-chart td { padding: 6px 3px; }
+  .lesson-dual-chart .type-badge { gap: 3px; padding: 2px; font-size: 11px; }
+  .lesson-dual-chart .type-sprite-frame { width: 16px; height: 16px; }
+  .lesson-dual-chart .type-sprite { width: 34px; height: 34px; }
+  .lesson-calculation { font-size: 12px; }
+}

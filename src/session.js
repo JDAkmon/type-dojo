@@ -13,6 +13,17 @@ export function makeSession(mode, era, questions, lesson = null, focusType = nul
   return {dailyDay, mode, era, questions, lesson, focusType, index:0, reviewIndex:null, retry:null, answers:[], hint:false, answered:false, finalized:false};
 }
 
+export function makeMissedRetake(round) {
+  if (!round?.finalized || round.index !== round.questions.length || round.reviewIndex != null) return null;
+  const questions = round.questions.filter((_, index) => !round.answers[index].correct);
+  if (!questions.length) return null;
+  const mode = ['defense','moves'].includes(round.mode) ? round.mode : 'attack';
+  const retake = makeSession(mode, round.era, questions);
+  // A second retake narrows the questions again, but keeps one original report.
+  retake.originalRound = round.originalRound ?? round;
+  return retake;
+}
+
 export function canRetry(session) {
   return !!session?.answered && session.answers[session.index]?.correct === false &&
     !['daily','challenge'].includes(session.mode);
@@ -48,7 +59,7 @@ export function finalizeSession(session, bucket, now = Date.now()) {
 }
 
 // Reconstruct all questions and move metadata from trusted game data on reload.
-export function restoreSession(value) {
+function readRound(value) {
   if (!value || typeof value.era !== 'string' || !Object.hasOwn(ERAS, value.era) || !modes.includes(value.mode)) throw new Error('Invalid session.');
   const {era, mode} = value, types = typesFor(era);
   if (!Array.isArray(value.questions) || !value.questions.length || value.questions.length > 100) throw new Error('Invalid questions.');
@@ -105,5 +116,25 @@ export function restoreSession(value) {
     session.retry = {choice};
     if (choice === null && value.retry.explanationOpen === true) session.retry.explanationOpen = true;
   }
+  return session;
+}
+
+export function restoreSession(value) {
+  const session = readRound(value);
+  if (value.originalRound == null) return session;
+  const original = readRound(value.originalRound);
+  const allowed = makeMissedRetake(original);
+  if (value.originalRound.originalRound != null || !allowed || session.era !== original.era ||
+      session.mode !== allowed.mode || session.focusType !== null) throw new Error('Invalid missed-question retake.');
+  // Both sides have been rebuilt from game data. Preserve move options and
+  // their order as well as the matchup, including on a second, shorter retake.
+  const missed = allowed.questions.map(q => JSON.stringify(q));
+  let next = 0;
+  for (const q of session.questions) {
+    const index = missed.indexOf(JSON.stringify(q), next);
+    if (index < 0) throw new Error('Invalid retake question.');
+    next = index + 1;
+  }
+  session.originalRound = original;
   return session;
 }

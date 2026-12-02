@@ -1,12 +1,13 @@
 import {dayKey,dailyShare,evolutionStage,evolvedBuddy,EVOLUTIONS} from './journey.js';
 import {loadProgress,saveProgress,saveCheckpoint,recoveryFiles} from './storage.js';
-import {SESSION_KEY,READING_KEY,makeSession,makeDailySession,restoreSession,finalizeSession,stepLessonReview,canRetry} from './session.js';
+import {SESSION_KEY,READING_KEY,makeSession,makeDailySession,makeMissedRetake,restoreSession,finalizeSession,stepLessonReview,canRetry} from './session.js';
 import {captureCheckpoint,prepareCheckpoint} from './course-checkpoint.js';
 import {showCheckpointDialog} from './checkpoint-dialog.js';
+import {typeMatrix, lessonTypeChart} from './type-chart.js';
 import { typeText } from './type-text.js';
 import { recallClue } from './clues.js';
 import { mountAdPlacement } from './ads.js';
-import { buildMoveSession,recordMoveChoice,mistakeExplanation,otherChartResults,eraCorrection } from './battles.js';
+import { buildMoveSession,recordMoveChoice,evaluateMoveChoice,mistakeExplanation,otherChartResults,eraCorrection } from './battles.js';
 import { matchupKey } from './matchup.js';
 import { createSoundPlayer } from './sound.js';
 import { moveExample } from './move-examples.js';
@@ -64,10 +65,10 @@ try {
   const raw=sessionStorage.getItem(SESSION_KEY);
   if(raw&&raw.length<=2000000&&(view==='practice'||view==='chart')){
     const restored = restoreSession(JSON.parse(raw));
-    if (view === 'practice' || restored.mode === 'lesson') {
+    if (view === 'practice' || restored.lesson || restored.originalRound?.lesson) {
       session = restored;
       state.era = restored.era;
-      lessonId = restored.lesson;
+      lessonId = restored.originalRound?.lesson ?? restored.lesson;
     }
   }
   if (!session && (view === 'learn' || view === 'chart')) {
@@ -146,7 +147,7 @@ function learn() {
     const actions = `<button class="secondary" data-action="lessons">${icon('book')} All lessons</button>`;
     const previous = previousLesson() ? '<button class="secondary" data-action="previous-lesson">Previous lesson</button>' : '';
     const text = typeText(lesson.textByEra?.[state.era] ?? lesson.text);
-    const questionCount = lessonQuestions(lesson, state.era).length;
+    const questions = lessonQuestions(lesson, state.era);
 
     return `${heading('GROUND ZERO · GUIDED LESSON', lesson.title, lesson.description, actions)}
       <section class="lesson-panel">
@@ -155,12 +156,13 @@ function learn() {
         <p class="lesson-text">${text}</p>
         ${lesson.id === 'strange' ? `<p class="lesson-text"><strong>${ERAS[state.era].short}:</strong> A Poison move hits pure Bug for ${multiplier(effectiveness('Poison','Bug',state.era))}. A Bug move hits pure Poison for ${multiplier(effectiveness('Bug','Poison',state.era))}. Read the two arrows separately.</p>` : ''}
         <div class="damage-guide">${[2, 1, .5, 0].map(value => `<div class="damage-cell effect-${value === .5 ? 'half' : value}"><b>${multiplier(value)}</b><span>${LABELS[value]}</span></div>`).join('')}</div>
+        ${lessonTypeChart(questions, state.era, {badge, typeIcon})}
         <div class="notice">${typeText(ERAS[state.era].description)}</div>
         <div class="result-actions">
           ${previous}
           <button class="primary" data-action="lesson-start">Try what you learned ${icon('arrow')}</button>
         </div>
-        <p class="small muted">${questionCount} questions · 75% correct without hints completes this lesson · Retake anytime</p>
+        <p class="small muted">${questions.length} questions · 75% correct without hints completes this lesson · Retake anytime</p>
         ${learningGuideLinks()}
       </section>`;
   }
@@ -374,8 +376,17 @@ function resultView(round) {
       : `You need ${required} of ${total} correct without hints in one round to complete this lesson.`;
     notice = `<div class="notice">${message}</div>`;
   }
-  const actions = lesson ? lessonResultActions(lesson, passed) : `<button class="primary" data-action="again">Practice again ${icon('arrow')}</button>`;
-  return `${heading(ERAS[round.era].short,lesson?'Ground Zero quiz results':'Practice results','Your score uses your first answer to each question.')}
+  let actions = lesson ? lessonResultActions(lesson, passed) : `<button class="primary" data-action="again">Practice again ${icon('arrow')}</button>`;
+  if (round.originalRound) {
+    title = correct === total ? 'You corrected every miss!' : 'Retake complete';
+    actions = '<button class="secondary" data-action="original-results">Back to original results</button>';
+  }
+  const missed = total - correct;
+  if (missed) actions = `<button class="secondary" data-action="retake-missed">Retake missed questions (${missed})</button>` + actions;
+  let description = 'Your score uses your first answer to each question.';
+  if (missed) description += ' Retake the misses for unscored practice.';
+  if (round.originalRound) description = 'These corrections are unscored. Your original quiz keeps its first-answer score.';
+  return `${heading(ERAS[round.era].short,round.originalRound?'Missed-question retake':lesson?'Ground Zero quiz results':'Practice results',description)}
     <section class="result-panel"><div class="result-pokemon">${sprite(passed?149:buddy(),'','')}<span>${icon(passed?'trophy':'heart')}</span></div>
       <h2>${title}</h2>
       <p><b>${correct} / ${total}</b> ${moves?'best move choices':'correct · '+unaided+' without hints'}</p>
@@ -406,7 +417,10 @@ return `${questionHeader(label)}<section class="battle-panel">
 const correctStamp = '<span class="battle-result-stamp">Nice call!</span>';
 
 function questionHeader(label) {
-  return `<div class="session-header"><button class="text-button" data-action="exit">${icon('close')} Leave session</button><span class="pill">${label} · ${ERAS[session.era].short}</span><b>${session.index+1} <span class="muted">/ ${session.questions.length}</span></b></div>
+  const action = session.originalRound ? 'original-results' : 'exit';
+  const leave = session.originalRound ? 'Back to original results' : 'Leave session';
+  if (session.originalRound) label = 'UNSCORED RETAKE';
+  return `<div class="session-header"><button class="text-button" data-action="${action}">${icon('close')} ${leave}</button><span class="pill">${label} · ${ERAS[session.era].short}</span><b>${session.index+1} <span class="muted">/ ${session.questions.length}</span></b></div>
     <div class="progress-track session-track"><span style="width:${session.index/session.questions.length*100}%"></span></div>`;
 }
 
@@ -450,7 +464,9 @@ function questionFeedback(q, choice, retry) {
     const correction = eraCorrection(q, choice, session.era);
     if (correction) notes.push(correction);
   }
-  if (retry) notes.push('This retry is unscored. Your first answer counts toward your score.');
+  if (retry) notes.push(session.originalRound
+    ? 'The retake summary uses your first choice on this question.'
+    : 'This retry is unscored. Your first answer counts toward your score.');
   if (!retry && session.hint) notes.push('Hint used · Assisted practice.');
   if (winners.length>1) notes.push(`Also correct: ${winners.filter(m=>m!==best).map(m=>esc(m.move)).join(', ')}.`);
   return `<div class="feedback ${correct?'good':'bad'}" role="status">${verdict}
@@ -506,10 +522,9 @@ function submitMove(index){
   const q=session.questions[session.index];if(!q?.moves[index])return;
   if(session.answered){submitRetry(index);return;}
   syncProgress();
-  const answer=recordMoveChoice(bucket(),q,index);
-  session.answers.push(answer);session.answered=true;
-  finalizeSession(session,bucket());
-  sounds.playBattle(q.moves[index].type,answer.correct);save();updateQuestionTurn('[data-action="next"]',true);
+  const answer=session.originalRound ? evaluateMoveChoice(q,index) : recordMoveChoice(bucket(),q,index);
+  sounds.playBattle(q.moves[index].type,answer.correct);
+  finishAnswer(answer);
 }
 function moveCaption(q) {
   const index = session.retry ? session.retry.choice : session.answers[session.index]?.moveIndex;
@@ -544,7 +559,7 @@ function chartLessonReturn() {
   } else if (lessonId === 'graduation') position = 'Course complete';
   return `<div class="chart-lesson-return"><div><small>Ground Zero · ${position}</small><strong>${lesson?.title ?? 'Graduation'}</strong></div><button class="secondary" data-nav="${session ? 'practice' : 'learn'}">Return to Ground Zero ${icon('arrow')}</button></div>`;
 }
-function chart(){const ts=typesFor(state.era);return `<div class="chart-page">${heading('THE WHOLE PICTURE, ONE CELL AT A TIME','Matchup chart','Find the attacking move on the left and the defending type across the top. Scroll the chart to see more types. Select a multiplier for its memory hook.')}${chartLessonReturn()}<div class="chart-legend">${[2,1,.5,0].map(n=>`<span><i class="effect-${n===.5?'half':n}">${multiplier(n)}</i>${LABELS[n]}</span>`).join('')}</div><div class="chart-wrap" role="region" tabindex="0" aria-label="Scrollable type matchup chart"><table class="type-chart"><caption>${ERAS[state.era].name} · Rows attack, columns defend</caption><thead><tr><th scope="col" class="corner">Defends →<br>Attacks ↓</th>${ts.map(t=>`<th scope="col"><span class="column-type" style="color:${COLORS[t]}">${typeIcon(t)}<span>${t}</span></span></th>`).join('')}</tr></thead><tbody>${ts.map(a=>`<tr><th scope="row">${badge(a)}</th>${ts.map(d=>{const n=effectiveness(a,d,state.era);return `<td><button class="chart-cell effect-${n===.5?'half':n}" data-pair="${a}>${d}" aria-label="${a} attacks ${d}: ${multiplier(n)}, ${LABELS[n]}">${multiplier(n)}</button></td>`;}).join('')}</tr>`).join('')}</tbody></table></div><section class="calculator"><div><span class="eyebrow">TWO TYPES, ONE ANSWER</span><h3>Try a dual-type matchup</h3><p>Multiply both defending types. An immunity always makes the total zero.</p></div><div class="calculator-controls"><label>Attacking move<select id="calc-attack">${typeOptions(ts,'Rock')}</select></label><span>${icon('arrow')}</span><label>Defender type 1<select id="calc-one">${typeOptions(ts,'Fire')}</select></label><span>+</span><label>Defender type 2<select id="calc-two"><option value="">None</option>${typeOptions(ts,'Flying')}</select></label></div><div id="calc-result" aria-live="polite"></div></section><div class="notice">${typeText(ERAS[state.era].description)}</div></div>`;}
+function chart(){const ts=typesFor(state.era);return `<div class="chart-page">${heading('THE WHOLE PICTURE, ONE CELL AT A TIME','Matchup chart','Find the attacking move on the left and the defending type across the top. Scroll the chart to see more types. Select a multiplier for its memory hook.')}${chartLessonReturn()}<div class="chart-legend">${[2,1,.5,0].map(n=>`<span><i class="effect-${n===.5?'half':n}">${multiplier(n)}</i>${LABELS[n]}</span>`).join('')}</div>${typeMatrix(ts, ts, state.era, {badge, typeIcon})}<section class="calculator"><div><span class="eyebrow">TWO TYPES, ONE ANSWER</span><h3>Try a dual-type matchup</h3><p>Multiply both defending types. An immunity always makes the total zero.</p></div><div class="calculator-controls"><label>Attacking move<select id="calc-attack">${typeOptions(ts,'Rock')}</select></label><span>${icon('arrow')}</span><label>Defender type 1<select id="calc-one">${typeOptions(ts,'Fire')}</select></label><span>+</span><label>Defender type 2<select id="calc-two"><option value="">None</option>${typeOptions(ts,'Flying')}</select></label></div><div id="calc-result" aria-live="polite"></div></section><div class="notice">${typeText(ERAS[state.era].description)}</div></div>`;}
 const typeOptions=(ts,selected)=>ts.map(t=>`<option ${t===selected?'selected':''}>${t}</option>`).join('');
 function calc(){const a=document.querySelector('#calc-attack')?.value,d=document.querySelector('#calc-one')?.value,e=document.querySelector('#calc-two')?.value;if(!a)return;const el=document.querySelector('#calc-result');if(d===e){el.innerHTML='<p class="muted">Choose two different types. A Pokémon cannot have the same type twice.</p>';return;}const value=dualEffectiveness(a,e?[d,e]:[d],state.era);el.innerHTML=`<b>${multiplier(value)} ${LABELS[value]}</b><span>${multiplier(effectiveness(a,d,state.era))}${e?' × '+multiplier(effectiveness(a,e,state.era)):''} = ${multiplier(value)}</span>`;}
 function progress(){const s=stats(bucket(),state.era),entries=Object.keys(bucket().records).map(key=>{const [a,def]=key.split('>'),ds=def.split('+');return {a,ds,key,value:dualEffectiveness(a,ds,state.era)};}),filtered=entries.filter(p=>libraryFilter==='all'||libraryFilter==='mastered'&&mastered(bucket().records[p.key])||libraryFilter==='review'&&due(bucket().records[p.key])||libraryFilter==='learning'&&!mastered(bucket().records[p.key]));return `${heading('YOUR EFFORT, MADE VISIBLE','Look how far you’ve come.','Progress belongs to this game era. Switch generations to see that chart’s own learning history.',`<button class="primary" data-mode="review">Review my matchups ${icon('arrow')}</button>`)}<section class="metrics">${metric('Matchups mastered',`${s.mastered}<span> / ${s.total}</span>`,`${s.seen} explored · ${s.total-s.seen} still to discover`,'target')}${metric('Practice accuracy',s.attempted?`${s.accuracy}<span>%</span>`:'—',`${s.attempted} total answers`,'bolt')}${metric('Review queue',s.due,'Mistakes and spaced refreshers','clock')}${metric('Training XP',s.xp,'Correct: 10 · Hint: 4 · Mistake: 2','trophy')}</section><div class="battle-score"><b>Move-choice battles</b><span>${bucket().battles.correct} / ${bucket().battles.attempts} best choices</span><small>Battle decisions earn XP. Multiplier mastery is earned in matchup practice.</small></div><div class="progress-info"><h3>Understanding your progress</h3><p>A matchup is mastered after three consecutive correct answers without a hint, including a successful recall at least 12 hours after the previous answer once two are correct. Misses or hints reset the streak and recall requirement. Mastery earned before this update is kept. Reviews return after 1 minute, 10 minutes, 1 day, 3 days, then 7 days. Dual-type practice earns XP and has its own answer history; the mastery total counts the ${s.total} single-type cells.</p></div><div class="section-heading"><h2>Your matchup notebook</h2><label class="filter-label">Show<select id="progress-filter"><option value="all" ${libraryFilter==='all'?'selected':''}>All explored</option><option value="review" ${libraryFilter==='review'?'selected':''}>Ready for review</option><option value="learning" ${libraryFilter==='learning'?'selected':''}>Still learning</option><option value="mastered" ${libraryFilter==='mastered'?'selected':''}>Mastered</option></select></label></div>${filtered.length?`<div class="notebook"><table><thead><tr><th>Attacking move → Defender</th><th>Damage</th><th>Correct / Tried</th><th>Unaided streak</th><th>Status</th></tr></thead><tbody>${filtered.sort((a,b)=>Number(due(bucket().records[b.key]))-Number(due(bucket().records[a.key]))).map(p=>{const r=bucket().records[p.key];return `<tr><td><button class="pair-link" data-pair="${p.key}">${badge(p.a)}${icon('arrow')}${p.ds.map(t=>badge(t)).join(' ')}</button></td><td>${multiplier(p.value)}</td><td>${r.attempts?r.correct+' / '+r.attempts:'Battle retry'}</td><td>${r.streak} / 3${r.streak>=3&&!r.retained?'<small class="recall-note">Later recall needed</small>':''}</td><td><span class="status ${mastered(r)?'mastered':due(r)?'due':'learning'}">${mastered(r)?'Mastered':due(r)?'Review ready':'Learning'}</span></td></tr>`;}).join('')}</tbody></table></div>`:`<div class="empty-state">${sprite(133,'empty-pokemon','')}<h3>${s.seen?'No matchups in this view yet.':'A fresh notebook, a fresh start.'}</h3><p>${s.seen?'Try another filter or keep practicing.':'Your first practice session will fill this space with what you’ve learned.'}</p><button class="primary" data-mode="attack">Start practicing ${icon('arrow')}</button></div>`}<section class="backup-panel"><div><h3>Keep your adventure safe</h3><p>Your progress stays in this browser. Export a backup to move devices or keep a copy.</p></div><button class="secondary" data-action="import">${icon('upload')} Import backup</button><button class="secondary" data-action="export">${icon('download')} Export backup</button><button class="text-button danger" data-action="reset">Reset this era</button>${resetBackup?'<button class="text-button" data-action="undo-reset">Undo last reset</button>':''}</section>`;}
@@ -661,8 +676,8 @@ function undoReset(){
 }
 
 function navigate(next, targetHash = `#${next}`) {
-  const chartVisit = lessonId && next === 'chart' && (view === 'learn' || session?.mode === 'lesson');
-  const resumeLesson = lessonId && view === 'chart' && (next === 'learn' || (next === 'practice' && session?.mode === 'lesson'));
+  const chartVisit = lessonId && next === 'chart' && (view === 'learn' || session);
+  const resumeLesson = lessonId && view === 'chart' && (next === 'learn' || (next === 'practice' && session));
   if (resumeLesson && session) {
     next = 'practice';
     targetHash = '#practice';
@@ -688,7 +703,10 @@ function navigate(next, targetHash = `#${next}`) {
   };
   if (session && !session.finalized && next !== view && !chartVisit && !resumeLesson) {
     if (location.hash !== `#${view}`) location.hash = view;
-    dialog('Leave this practice session?','<p>Your answered questions are already saved. The remaining questions will be set aside.</p>',[{label:'Keep practicing',value:false},{label:'Leave session',value:true}],ok=>{if(ok)go();});
+    const notice = session.originalRound
+      ? '<p>Leaving ends this retake. Your original answers still count toward your training history.</p>'
+      : '<p>Your answered questions are already saved. The remaining questions will be set aside.</p>';
+    dialog('Leave this practice session?',notice,[{label:'Keep practicing',value:false},{label:'Leave session',value:true}],ok=>{if(ok)go();});
   } else go();
 }
 function openLesson(nextLesson) {
@@ -747,6 +765,18 @@ if (action === 'exit') dialog('Leave this practice session?','<p>Your answers so
   revealQuizContent(document.querySelector('#main h1'));
 });
 if(action==='share-daily')shareDaily(session?.dailyDay||dayKey());
+if (action === 'retake-missed') {
+  const retake = makeMissedRetake(session);
+  if (retake) {
+    session = retake;
+    sounds.play('start');
+    renderQuizStep();
+  }
+}
+if (action === 'original-results' && session?.originalRound) {
+  session = session.originalRound;
+  renderQuizStep();
+}
 if(action==='again'){const {mode,lesson,focusType}=session;startSession(mode,lesson?LESSONS.find(l=>l.id===lesson):null,focusType?pairsFor(state.era).filter(q=>q.a===focusType):null,focusType);}
 if (action === 'next-lesson') {
   const course = courseStatus(bucket(), state.era);
@@ -781,15 +811,19 @@ function submit(value) {
   syncProgress();
   const q = session.questions[session.index], correct = value === q.value;
   sounds.playBattle(q.a,correct);
-  session.answers.push({value,correct,assisted:session.hint});
+  if (!session.originalRound) recordAnswer(bucket(),q.key,correct,session.hint,Date.now(),{kind:'multiplier',selected:value});
+  finishAnswer({value,correct,assisted:session.hint});
+}
+
+function finishAnswer(answer) {
+  session.answers.push(answer);
   session.answered = true;
-  recordAnswer(bucket(),q.key,correct,session.hint,Date.now(),{kind:'multiplier',selected:value});
   finalizeSession(session,bucket());
-  save();
+  if (!session.originalRound) save();
   updateQuestionTurn('[data-action="next"]',true);
 }
 document.addEventListener('input',e=>{if(e.target.id==='sound-volume'){settings.volume=Number(e.target.value);sounds.configure({enabled:settings.sound,volume:settings.volume,battleEffects:settings.battleEffects});saveSettings();document.querySelector('#volume-value').textContent=settings.volume+'%';document.querySelectorAll('.sound-preview').forEach(b=>b.disabled=!soundOn()||(b.dataset.action==='effect-preview'&&!settings.battleEffects));refreshSoundControl();}if(e.target.id==='type-search'){librarySearch=e.target.value;document.querySelector('#type-list').innerHTML=typeList();}});
-document.addEventListener('change',e=>{if(e.target.id==='battle-effects'){settings.battleEffects=e.target.checked;sounds.configure({enabled:settings.sound,volume:settings.volume,battleEffects:settings.battleEffects});saveSettings();document.querySelector('[data-action="effect-preview"]').disabled=!soundOn()||!settings.battleEffects;}if(e.target.id==='sound-enabled'){settings.sound=e.target.checked;sounds.configure({enabled:settings.sound,volume:settings.volume,battleEffects:settings.battleEffects});saveSettings();document.querySelectorAll('.sound-preview').forEach(b=>b.disabled=!soundOn()||(b.dataset.action==='effect-preview'&&!settings.battleEffects));refreshSoundControl();}if(e.target.id==='era'){const era=e.target.value,change=()=>{syncProgress();state.era=era;session=null;lessonId=null;save();render();toast(`Now using ${ERAS[era].name}. Progress is tracked separately.`);};if(session&&session.index<session.questions.length){e.target.value=state.era;dialog('Switch game rules?',`<p>Your answered questions are saved. Switching eras ends this session and loads the selected era’s progress.</p>`,[{label:'Keep practicing',value:false},{label:'Switch era',value:true}],ok=>{if(ok)change();});}else change();}
+document.addEventListener('change',e=>{if(e.target.id==='battle-effects'){settings.battleEffects=e.target.checked;sounds.configure({enabled:settings.sound,volume:settings.volume,battleEffects:settings.battleEffects});saveSettings();document.querySelector('[data-action="effect-preview"]').disabled=!soundOn()||!settings.battleEffects;}if(e.target.id==='sound-enabled'){settings.sound=e.target.checked;sounds.configure({enabled:settings.sound,volume:settings.volume,battleEffects:settings.battleEffects});saveSettings();document.querySelectorAll('.sound-preview').forEach(b=>b.disabled=!soundOn()||(b.dataset.action==='effect-preview'&&!settings.battleEffects));refreshSoundControl();}if(e.target.id==='era'){const era=e.target.value,change=()=>{syncProgress();state.era=era;session=null;lessonId=null;save();render();toast(`Now using ${ERAS[era].name}. Progress is tracked separately.`);};if(session&&session.index<session.questions.length){e.target.value=state.era;dialog('Switch game rules?',`<p>${session.originalRound?'Switching eras ends this unscored retake.':'Your answered questions are saved. Switching eras ends this session.'} You’ll see your progress for the selected era.</p>`,[{label:'Keep practicing',value:false},{label:'Switch era',value:true}],ok=>{if(ok)change();});}else change();}
 if(e.target.id.startsWith('calc-'))calc();
 if(e.target.id==='progress-filter'){libraryFilter=e.target.value;render();}
 if(e.target.id==='backup-input')importProgress(e.target);

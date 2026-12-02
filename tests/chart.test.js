@@ -1,4 +1,5 @@
 import './learning-back.test.js';
+import './lesson-type-chart.test.js';
 import './checkpoint.test.js';
 import './course-checkpoint.test.js';
 import './journey.test.js';
