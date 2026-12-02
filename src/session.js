@@ -1,7 +1,7 @@
 import {dayKey,dailyQuestions} from './journey.js';
 import {ERAS, LESSONS, typesFor, dualEffectiveness} from './data.js';
 import {matchupKey} from './matchup.js';
-import {lessonQuestions, recordChallenge, CHALLENGE_SIZE} from './progress.js';
+import {lessonQuestions, studiedMatchups, recordChallenge, CHALLENGE_SIZE} from './progress.js';
 import {BATTLE_SETS} from './battle-data.js';
 import {availablePokemon, pokemonTypes} from './pokemon.js';
 
@@ -11,6 +11,24 @@ const modes = ['lesson','attack','defense','immunity','dual','review','challenge
 
 export function makeSession(mode, era, questions, lesson = null, focusType = null, dailyDay = null) {
   return {dailyDay, mode, era, questions, lesson, focusType, index:0, reviewIndex:null, retry:null, answers:[], hint:false, answered:false, finalized:false};
+}
+
+// Older study plans could queue the entire chart. Keep each scored answer
+// attached to its question and check only the unanswered part of the round.
+export function resumeStudySession(session, bucket) {
+  if (session?.mode !== 'focus' || session.finalized) return session;
+  const studied = new Set(studiedMatchups(session.era, bucket).map(q => q.key));
+  const scored = session.answers.length;
+  const questions = session.questions.filter((q, index) => index < scored || studied.has(q.key));
+  if (!questions.length) return null;
+  if (questions.length === session.questions.length) return session;
+
+  const resumed = {...session, questions, finalized:questions.length === scored};
+  if (questions[session.index] !== session.questions[session.index]) {
+    resumed.hint = false;
+    delete resumed.revealed;
+  }
+  return resumed;
 }
 
 export function makeMissedRetake(round) {

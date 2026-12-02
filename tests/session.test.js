@@ -3,10 +3,65 @@ import assert from 'node:assert/strict';
 import {LESSONS} from '../src/data.js';
 import {freshState,lessonQuestions,buildSession} from '../src/progress.js';
 import {buildMoveSession} from '../src/battles.js';
-import {makeSession,makeDailySession,makeMissedRetake,finalizeSession,restoreSession,canRetry} from '../src/session.js';
+import {makeSession,makeDailySession,makeMissedRetake,finalizeSession,restoreSession,resumeStudySession,canRetry} from '../src/session.js';
 import {captureCheckpoint,prepareCheckpoint} from '../src/course-checkpoint.js';
 
 const answer = q => ({value:q.value,correct:true,assisted:false});
+
+test('Resuming an older study plan drops unfamiliar pending questions without transferring a hint or rewriting answers', () => {
+  const era = '1', bucket = freshState().eras[era];
+  const [first, next, last] = lessonQuestions(LESSONS[0], era);
+  const [unfamiliar, other] = lessonQuestions(LESSONS[1], era);
+  bucket.lessons.push('basics');
+  const original = makeSession('focus', era, [first, unfamiliar, next, other, last]);
+  original.answers.push(answer(first));
+  original.index = 1;
+  original.hint = true;
+  original.revealed = true;
+  const before = structuredClone(bucket);
+  const resumed = resumeStudySession(restoreSession(original), bucket);
+  assert.deepEqual(resumed.questions, [first, next, last]);
+  assert.deepEqual(resumed.answers, original.answers);
+  assert.equal(resumed.index, 1);
+  assert.equal(resumed.hint, false);
+  assert.equal(resumed.revealed, undefined);
+  assert.deepEqual(restoreSession(resumed), resumed);
+
+  // If the same question is still on screen, keep its open hint.
+  const keep = resumeStudySession({...original,questions:[first, next, unfamiliar]}, bucket);
+  assert.equal(keep.hint, true);
+  assert.equal(keep.revealed, true);
+  assert.deepEqual(keep.questions, [first, next]);
+  assert.deepEqual(bucket, before);
+});
+
+test('A pruned study plan can finish on feedback or results, without scoring skipped questions', () => {
+  const era = '2', bucket = freshState().eras[era];
+  const questions = lessonQuestions(LESSONS[1], era).slice(0, 2);
+  const session = makeSession('focus', era, questions);
+  const before = structuredClone(bucket);
+  assert.equal(resumeStudySession(session, bucket), null);
+  session.answers = [{value:0, correct:false, assisted:true}];
+  session.answered = true;
+  session.hint = true;
+  session.retry = {choice:null, explanationOpen:true};
+  const lastFeedback = resumeStudySession(restoreSession(session), bucket);
+  assert.equal(lastFeedback.finalized, true);
+  assert.equal(lastFeedback.index, 0);
+  assert.ok(canRetry(lastFeedback));
+  assert.deepEqual(lastFeedback.retry, session.retry);
+  assert.deepEqual(restoreSession(lastFeedback), lastFeedback);
+
+  const onNext = {...session, index:1, answered:false, hint:false, retry:null};
+  const results = resumeStudySession(restoreSession(onNext), bucket);
+  assert.equal(results.index, results.questions.length);
+  assert.deepEqual(results.answers, session.answers);
+  assert.deepEqual(restoreSession(results), results);
+  assert.equal(resumeStudySession(results, bucket), results);
+  const mixedPractice = {...onNext, mode:'attack'};
+  assert.equal(resumeStudySession(mixedPractice, bucket), mixedPractice);
+  assert.deepEqual(bucket, before);
+});
 
 function finishForTest(round, wrongIndices, bucket) {
   round.answers = round.questions.map((q, index) => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {LESSONS} from '../src/data.js';
 import {matchupKey} from '../src/matchup.js';
 import {freshState,recordAnswer,validateState,mastered,RETENTION_GAP,lessonQuestions,buildSession,buildStudySession,recentMistakes,stats} from '../src/progress.js';
-import {mistakeExplanation} from '../src/battles.js';
+import {mistakeExplanation,recordMoveChoice} from '../src/battles.js';
 
 test('Defender order shares keys across lessons, practice, answering, backups, and due review',()=>{
   assert.equal(matchupKey('Fire',['Water','Grass']),matchupKey('Fire',['Grass','Water']));
@@ -45,21 +45,30 @@ test('Rapid repeats cannot grant mastery and delayed recall must follow two unai
   assert.deepEqual(validateState({...freshState(),eras:{...freshState().eras,'6':b}}).eras['6'],b);
 });
 
-test('Exact wrong multipliers survive backups and focus/review add useful contrasts',()=>{
+test('Wrong multipliers survive backups and focus uses a contrast once the learner has encountered it',()=>{
   const s=freshState(),b=s.eras['6'];
   recordAnswer(b,'Electric>Ground',false,false,1000,{selected:2});
   recordAnswer(b,'Electric>Ground',false,false,1001,{selected:2});
   const clean=validateState(s),r=clean.eras['6'].records['Electric>Ground'];
   assert.equal(r.wrongAnswers[2],2);assert.equal(r.lastMistake.selected,2);
-  for(const qs of [buildStudySession('6',b,6,()=>.5,1002),buildSession('review','6',b,10,()=>.5,1002)]){
-    assert.ok(qs.some(q=>q.key==='Electric>Ground'));
-    assert.ok(qs.some(q=>q.a==='Electric'&&q.value===2));
-    assert.equal(qs.length,new Set(qs.map(q=>q.key)).size);
-  }
+  assert.deepEqual(buildStudySession('6',b,6,()=>.5,1002).map(q=>q.key),['Electric>Ground']);
+  const review = buildSession('review','6',b,10,()=>.5,1002);
+  assert.ok(review.some(q => q.key === 'Electric>Ground'));
+  assert.ok(review.some(q => q.a === 'Electric' && q.value === 2));
+  recordAnswer(b,'Electric>Electric',true,false,1003);
+  recordAnswer(b,'Electric>Flying',true,false,1003);
+  assert.deepEqual(buildStudySession('6',b,2,()=>.5,1004).map(q=>q.key).sort(),['Electric>Flying','Electric>Ground']);
   assert.equal(recentMistakes(b,'6').length,1);
   assert.match(mistakeExplanation({a:'Electric',ds:['Ground'],value:0},2,'6'),/Ground is immune to Electric attacks/);
   recordAnswer(b,'Electric>Ground',true,false,2000);assert.deepEqual(recentMistakes(b,'6'),[]);
   const bad=structuredClone(clean);bad.eras['6'].records['Electric>Ground'].wrongAnswers[2]=999;assert.throws(()=>validateState(bad));
+});
+test('Focus can revisit a missed move choice before any multiplier answers or chapters', () => {
+  const bucket = freshState().eras['6'];
+  const battle = {a:'Ground',ds:['Fire'],value:2,moves:[{type:'Ground',value:2},{type:'Fire',value:.5}]};
+  recordMoveChoice(bucket, battle, 1, 1000);
+  assert.equal(bucket.records['Fire>Fire'].attempts, 0);
+  assert.deepEqual(buildStudySession('6',bucket).map(q => q.key), ['Fire>Fire']);
 });
 test('Focus includes recent exact mistakes even when older problems dominate the priority types',()=>{
   const b=freshState().eras['6'];
@@ -68,5 +77,6 @@ test('Focus includes recent exact mistakes even when older problems dominate the
   keys.forEach((key,i)=>recordAnswer(b,key,false,false,1000+i,{selected:1}));
   const qs=buildStudySession('6',b,6,()=>.5,1003);
   for(const key of keys)assert.ok(qs.some(q=>q.key===key),key);
-  assert.equal(new Set(qs.map(q=>q.key)).size,6);
+  assert.ok(qs.every(q => Object.hasOwn(b.records, q.key)));
+  assert.equal(new Set(qs.map(q => q.key)).size, qs.length);
 });

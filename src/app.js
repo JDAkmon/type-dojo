@@ -1,6 +1,6 @@
 import {dayKey,dailyShare,evolutionStage,evolvedBuddy,EVOLUTIONS} from './journey.js';
 import {loadProgress,saveProgress,saveCheckpoint,recoveryFiles} from './storage.js';
-import {SESSION_KEY,READING_KEY,makeSession,makeDailySession,makeMissedRetake,restoreSession,finalizeSession,stepLessonReview,canRetry} from './session.js';
+import {SESSION_KEY,READING_KEY,makeSession,makeDailySession,makeMissedRetake,restoreSession,resumeStudySession,finalizeSession,stepLessonReview,canRetry} from './session.js';
 import {captureCheckpoint,prepareCheckpoint} from './course-checkpoint.js';
 import {showCheckpointDialog} from './checkpoint-dialog.js';
 import {typeMatrix, lessonTypeChart} from './type-chart.js';
@@ -13,7 +13,7 @@ import { createSoundPlayer } from './sound.js';
 import { moveExample } from './move-examples.js';
 import { POKEMON,BUDDIES,pokemonTypes,pokemonForTypes,representative,byId,spriteUrl } from './pokemon.js';
 import { TYPES,COLORS,ERAS,typesFor,effectiveness,dualEffectiveness,LABELS,multiplier,mnemonic,pairsFor,LESSONS } from './data.js';
-import { STORAGE_KEY,freshState,mastered,due,recordAnswer,stats,lessonQuestions,buildSession,validateState,resetProgress,restoreProgress,validateResetBackup,courseStatus,studyPriorities,buildStudySession,CHALLENGE_PASS,recentMistakes } from './progress.js';
+import { STORAGE_KEY,freshState,mastered,due,recordAnswer,stats,lessonQuestions,buildSession,validateState,resetProgress,restoreProgress,validateResetBackup,courseStatus,studiedMatchups,studyPlan,buildStudySession,CHALLENGE_PASS } from './progress.js';
 
 const paths={volume:'m3 9 4 0 5-4v14l-5-4H3V9Zm12-1c3 2 3 6 0 8m3-11c5 4 5 10 0 14',mute:'m3 9 4 0 5-4v14l-5-4H3V9Zm13 0 5 6m0-6-5 6',restart:'M4 10a8 8 0 1 1 1 8M4 4v6h6',home:'M3 10 12 3l9 7v10H3V10Zm6 10v-7h6v7',book:'M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2V4Z',swords:'m4 3 15 15M3 4l3 6 4-4-6-3Zm14 14 4 4m-3-1 3-3M20 3 5 18m16-14-3 6-4-4 6-3ZM7 17l-4 4m1-3 3 3',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',chart:'M4 20V4m0 16h17M8 16v-4m5 4V8m5 8V5',arrow:'M4 12h16m-6-6 6 6-6 6',chevron:'m9 5 7 7-7 7',check:'m5 12 4 4L19 6',spark:'m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z',clock:'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',bolt:'m13 2-9 12h7l-1 8 10-13h-7l1-7Z',target:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-4 0a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-6-2v4m-2-2h4',trophy:'M8 3h8v8a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 3v6m-4 0h8',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',upload:'M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4',search:'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-1 5 6 6',heart:'M12 21 3 12C-2 6 6-1 12 6c6-7 14 0 9 6l-9 9Z',info:'M12 11v6m0-10v.1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',close:'m6 6 12 12M6 18 18 6',leaf:'M20 3c-12-2-19 9-12 14s13-2 12-14ZM5 21 16 8',flame:'M12 2c2 6 8 8 8 14a8 8 0 0 1-16 0c0-3 2-5 4-7 0 4 2 5 3 4 2-2 2-6 1-11Z',drop:'M12 2C9 7 4 12 4 16a8 8 0 0 0 16 0c0-4-5-9-8-14Z',shield:'m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z',mountain:'m2 20 7-14 5 8 3-5 5 11H2Zm4-8 3 2 3-3',moon:'M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2',wing:'M3 19c0-12 12-16 18-16-1 8-6 17-18 16Zm1-1L17 7M8 10l1 4m4-7 1 3',bug:'M8 8h8v8a4 4 0 0 1-8 0V8ZM9 8V5h6v3m-7 3H4m12 0h4m-12 4H3m13 0h5m-12 5-3 2m10-2 3 2M9 5 7 2m8 3 2-3',ghost:'M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3-4 3ZM9 10v2m6-2v2',snow:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',diamond:'m12 2 10 10-10 10L2 12 12 2Z',flower:'M12 9c-7-12-14 2-3 3-12 7 2 14 3 3 7 12 14-2 3-3 12-7-2-14-3-3Z'};
 const icon=(name,cls='')=>`<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.spark}"/></svg>`;
@@ -66,12 +66,21 @@ try {
   if(raw&&raw.length<=2000000&&(view==='practice'||view==='chart')){
     const restored = restoreSession(JSON.parse(raw));
     if (view === 'practice' || restored.lesson || restored.originalRound?.lesson) {
-      session = restored;
       state.era = restored.era;
+      session = storageOK ? resumeStudySession(restored, state.eras[restored.era]) : restored;
       lessonId = restored.originalRound?.lesson ?? restored.lesson;
+      if (!session) {
+        const questions = buildStudySession(restored.era, state.eras[restored.era]);
+        if (questions.length) session = makeSession('focus', restored.era, questions);
+        else {
+          lessonId = LESSONS[0].id;
+          view = 'learn';
+          history.replaceState(null, '', '#learn');
+        }
+      }
     }
   }
-  if (!session && (view === 'learn' || view === 'chart')) {
+  if (!session && !lessonId && (view === 'learn' || view === 'chart')) {
     const reading = JSON.parse(sessionStorage.getItem(READING_KEY));
     if (reading && typeof reading.era === 'string' && Object.hasOwn(ERAS,reading.era)) {
       const course = courseStatus(state.eras[reading.era],reading.era);
@@ -114,11 +123,34 @@ function learningGuideLinks(includeIndex = false) {
     ${includeIndex ? '<a href="./guides/index.html">Explore all learning guides →</a>' : ''}
   </nav>`;
 }
-function studyGuide(){
-  const priorities=studyPriorities(bucket(),state.era),started=Object.values(bucket().records).some(r=>r.attempts>0);
-  const tricky=priorities.some(p=>p.misses||p.hints);
-  const title=priorities.length?(tricky?(priorities.length===3?'Your three trickiest types':'Your trickiest types'):'Keep these types fresh'):(started?'Your instincts are in good shape':'Let’s find your tricky types');
-  return `<section class="study-plan" aria-labelledby="study-plan-title"><div class="study-plan-heading"><div><span class="eyebrow">A LITTLE FOCUS GOES A LONG WAY · ${ERAS[state.era].short}</span><h2 id="study-plan-title">${title}</h2><p>${priorities.length?'These types attack or defend in the matchups that need your attention.':'A short session helps '+(started?'keep your instincts sharp.':'build your first personal study plan. Start with Fire, Water, and Grass.')}</p></div><span class="study-time">${icon('clock')} 6 questions · About 2 minutes</span></div>${priorities.length?`<div class="priority-grid">${priorities.map((p,i)=>`<article class="priority-card" style="--type:${COLORS[p.type]}"><span class="priority-rank">${i+1}</span>${sprite(representative(p.type,state.era),'priority-pokemon','')}<div>${badge(p.type,true)}<p>${p.reason==='misses'?p.misses+' '+(p.misses===1?'miss':'misses')+' on matchups still being learned':p.reason==='hints'?p.hints+' '+(p.hints===1?'hint':'hints')+' used while learning':p.reason==='review'?p.review+' '+(p.review===1?'matchup':'matchups')+' ready for review':p.learning+' '+(p.learning===1?'matchup':'matchups')+' building confidence'}</p></div></article>`).join('')}</div>`:`<div class="study-empty">${sprite(buddy(),'','')}<p>${started?'Your mastered matchups are up to date. A mixed practice round will keep you on your toes.':'A few answers will reveal where you need help. This space updates as you practice.'}</p></div>`}${recentMistakes(bucket(),state.era).length?`<div class="specific-mistakes"><b>Matchups to untangle</b>${recentMistakes(bucket(),state.era).map(q=>`<p>${esc(q.a)} → ${esc(q.ds.join(' / '))}<small>${q.record.lastMistake.kind==='move'?'A move with a better advantage was available':'You chose '+multiplier(q.record.lastMistake.selected)+' last time'}</small></p>`).join('')}</div>`:''}<div class="study-plan-actions"><button class="primary" data-mode="focus">${started?'Practice my study plan':'Build my first study plan'} ${icon('arrow')}</button><span>Mistakes and hints shape your plan. It updates after every session.</span></div></section>`;
+function studyGuide() {
+  const {priorities, mistakes, size} = studyPlan(state.era, bucket());
+  const tricky = priorities.some(p => p.misses || p.hints);
+  const title = !size ? 'Your personal study plan' : tricky ? 'Your trickiest types' : 'Keep your matchups fresh';
+  const description = size
+    ? 'Practice matchups you’ve answered or covered in a completed lesson in this era.'
+    : 'Start with Fire, Water, and Grass. Your answers will show which matchups to practice here.';
+  const cards = priorities.map((p, i) => {
+    const reason = p.reason === 'misses' ? p.misses+' '+(p.misses===1?'miss':'misses')+' on matchups still being learned'
+      : p.reason === 'hints' ? p.hints+' '+(p.hints===1?'hint':'hints')+' used while learning'
+      : p.reason === 'review' ? p.review+' '+(p.review===1?'matchup':'matchups')+' ready for review'
+      : p.learning+' '+(p.learning===1?'matchup':'matchups')+' building confidence';
+    return `<article class="priority-card" style="--type:${COLORS[p.type]}"><span class="priority-rank">${i+1}</span>${sprite(representative(p.type,state.era),'priority-pokemon','')}<div>${badge(p.type,true)}<p>${reason}</p></div></article>`;
+  });
+  return `<section class="study-plan" aria-labelledby="study-plan-title">
+      <div class="study-plan-heading"><div><span class="eyebrow">A LITTLE FOCUS GOES A LONG WAY · ${ERAS[state.era].short}</span><h2 id="study-plan-title">${title}</h2>${cards.length ? `<p>${description}</p>` : ''}</div>
+      ${size ? `<span class="study-time">${icon('clock')} ${size} ${size === 1 ? 'question' : 'questions'}</span>` : ''}
+    </div>
+    ${cards.length ? `<div class="priority-grid">${cards.join('')}</div>` : `<div class="study-empty">${sprite(buddy(),'','')}<p>${description}</p></div>`}
+    ${mistakes.length ? `<div class="specific-mistakes"><b>Matchups to untangle</b>${mistakes.map(q=>`<p>${esc(q.a)} → ${esc(q.ds.join(' / '))}<small>${q.record.lastMistake.kind==='move'?'A move with a better advantage was available':'You chose '+multiplier(q.record.lastMistake.selected)+' last time'}</small></p>`).join('')}</div>` : ''}
+    <div class="study-plan-actions">${studyButton(size, 'primary', 'Practice my study plan')}</div>
+  </section>`;
+}
+
+function studyButton(questionCount, style, label) {
+  return questionCount > 0
+    ? `<button class="${style}" data-mode="focus">${label}</button>`
+    : `<button class="${style}" data-lesson="${LESSONS[0].id}">Start the first lesson</button>`;
 }
 function graduationCard(){
   const course=courseStatus(bucket(),state.era),challenge=bucket().challenge,earned=challenge?.passedAt!=null;
@@ -248,6 +280,7 @@ function startSession(mode,lesson=null,custom=null,focusType=null) {
     nextSession = makeSession(mode,era,questions ?? buildSession(mode,era,bucket()),lesson?.id ?? null,focusType);
   }
   if (!nextSession.questions.length) {
+    if (mode === 'focus') { openLesson(LESSONS[0].id); return; }
     toast(mode==='review'?'Nothing is due yet. Try matchup practice to build your review queue.':'This lesson is not available in this era.');
     return;
   }
@@ -391,7 +424,7 @@ function resultView(round) {
       <h2>${title}</h2>
       <p><b>${correct} / ${total}</b> ${moves?'best move choices':'correct · '+unaided+' without hints'}</p>
       ${notice}${challenge?challengeResult(passed):round.mode==='daily'?dailyResult(round.dailyDay):''}
-      <div class="result-actions">${actions}${lesson?previousQuestionButton():''}<button class="secondary" data-nav="progress">See my progress</button><button class="secondary" data-mode="focus">Practice my tricky types</button></div>
+      <div class="result-actions">${actions}${lesson?previousQuestionButton():''}<button class="secondary" data-nav="progress">See my progress</button>${studyButton(studiedMatchups(round.era, bucket()).length, 'secondary', 'Practice my tricky types')}</div>
       <div class="answer-review">${round.questions.map((q,i) => resultReviewRow(q, round.answers[i], moves, round.era)).join('')}</div>
     </section>`;
 }

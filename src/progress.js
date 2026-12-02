@@ -140,35 +140,52 @@ export function studyPriorities(bucket,era,limit=3,now=Date.now()){
     score:(t.misses+.35*t.hints)/(t.attempts+3)+.12*t.struggling+.04*t.review+.015*t.learning
   })).sort((a,b)=>b.tier-a.tier||b.score-a.score||types.indexOf(a.type)-types.indexOf(b.type)).slice(0,limit);
 }
-export function buildStudySession(era,bucket,count=6,random=Math.random,now=Date.now()){
-  const priorities=studyPriorities(bucket,era,3,now);
-  if(!priorities.length){
-    const started=Object.values(bucket.records).some(r=>r.attempts>0);
-    return started?buildSession('attack',era,bucket,count,random,now):selectQuestions(lessonQuestions(LESSONS[0],era),bucket,count,random,now);
+export function studiedMatchups(era, bucket) {
+  const known = new Map();
+  // A checkpoint can carry a completed chapter without any local answer history.
+  for (const lesson of LESSONS) {
+    if (!bucket.lessons.includes(lesson.id)) continue;
+    for (const question of lessonQuestions(lesson, era)) known.set(question.key, question);
   }
-  const focus=new Set(priorities.map(p=>p.type));
-  const relevant=q=>[q.a,...q.ds].some(t=>focus.has(t));
-  const pool=pairsFor(era).filter(relevant);
-  // Also revisit previously attempted dual types; never invent advanced questions for a beginner.
-  for(const key of Object.keys(bucket.records)){
-    const [a,def]=key.split('>'),ds=def.split('+');
-    if(ds.length===2&&relevant({a,ds}))pool.push({a,ds,key,value:dualEffectiveness(a,ds,era)});
+  const valid = typesFor(era);
+  for (const [key, record] of Object.entries(bucket.records)) {
+    if (known.has(key) || !(record.attempts > 0 || record.moveMisses > 0)) continue;
+    const [a, defenders] = key.split('>');
+    const ds = defenders.split('+');
+    if ([a, ...ds].every(type => valid.includes(type))) {
+      known.set(key, {a, ds, key, value:dualEffectiveness(a, ds, era)});
+    }
   }
-  const mistakes=recentMistakes(bucket,era,Math.min(3,Math.ceil(count/2)));
-  for(const m of mistakes)if(!pool.some(q=>q.key===m.key))pool.push({a:m.a,ds:m.ds,key:m.key,value:m.value});
-  for(const m of mistakes){
-    if(m.record.lastMistake?.kind!=='multiplier')continue;
-    const contrast=pairsFor(era).find(q=>q.a===m.a&&q.value===m.record.lastMistake.selected&&q.key!==m.key);
-    if(contrast&&!pool.some(q=>q.key===contrast.key))pool.push(contrast);
-  }
-  const seeds=mistakes.map(m=>q=>q.key===m.key);
-  // Pair an exact mistake with a lookalike matching the answer the learner chose.
-  for(const m of mistakes){if(m.record.lastMistake?.kind!=='multiplier')continue;const wrong=m.record.lastMistake.selected;seeds.push(q=>q.key!==m.key&&q.a===m.a&&q.value===wrong);}
-  return selectQuestions(pool,bucket,count,random,now,[...seeds,...priorities.map(p=>q=>q.a===p.type||q.ds.includes(p.type))]);
+  return [...known.values()];
+}
+
+export function studyPlan(era, bucket, count = 6, now = Date.now()) {
+  const priorities = studyPriorities(bucket, era, 3, now);
+  const mistakes = recentMistakes(bucket, era, Math.min(3, Math.ceil(count / 2)));
+  const missedKeys = new Set(mistakes.map(q => q.key));
+  const focus = new Set(priorities.map(p => p.type));
+  const pool = studiedMatchups(era, bucket).filter(q =>
+    !focus.size || focus.has(q.a) || q.ds.some(d => focus.has(d)) ||
+    missedKeys.has(q.key) || mistakes.some(m => contrastsWithMistake(q, m))
+  );
+  return {priorities, mistakes, pool, size:Math.min(count, pool.length)};
+}
+
+function contrastsWithMistake(question, mistake) {
+  const {kind, selected} = mistake.record.lastMistake;
+  return kind === 'multiplier' && question.a === mistake.a && question.key !== mistake.key && question.value === selected;
+}
+
+export function buildStudySession(era, bucket, count = 6, random = Math.random, now = Date.now()) {
+  const {priorities, mistakes, pool, size} = studyPlan(era, bucket, count, now);
+  const seeds = mistakes.map(m => q => q.key === m.key);
+  for (const m of mistakes) seeds.push(q => contrastsWithMistake(q, m));
+  for (const p of priorities) seeds.push(q => q.a === p.type || q.ds.includes(p.type));
+  return selectQuestions(pool, bucket, size, random, now, seeds);
 }
 export function recentMistakes(bucket,era,limit=3){
   const ts=typesFor(era);
-  return Object.entries(bucket.records).filter(([,r])=>(r.streak===0||r.moveMisses)&&r.lastMistake).sort((a,b)=>b[1].lastMistake.at-a[1].lastMistake.at).map(([key,record])=>{const [a,def]=key.split('>'),ds=def.split('+');return {key,a,ds,value:dualEffectiveness(a,ds,era),record};}).filter(q=>[q.a,...q.ds].every(t=>ts.includes(t))).slice(0,limit);
+  return Object.entries(bucket.records).filter(([,r])=>(r.attempts>0||r.moveMisses>0)&&(r.streak===0||r.moveMisses)&&r.lastMistake).sort((a,b)=>b[1].lastMistake.at-a[1].lastMistake.at).map(([key,record])=>{const [a,def]=key.split('>'),ds=def.split('+');return {key,a,ds,value:dualEffectiveness(a,ds,era),record};}).filter(q=>[q.a,...q.ds].every(t=>ts.includes(t))).slice(0,limit);
 }
 export function validateState(value) {
   if(!value||value.version!==1||!['1','2','6'].includes(value.era)||!value.eras) throw new Error('This is not a Type Dojo backup.');

@@ -54,6 +54,57 @@ async function correctAnswer(page,era='6'){
 }
 try{
   browser=await chromium.launch(launchOptions);
+  await run('Tricky types from the first lesson results only revisits familiar matchups',async page=>{
+    await startLesson(page);
+    const lesson = await session(page);
+    const learned = new Set(lesson.questions.map(q=>q.key));
+    const mistake = lesson.questions[0];
+    for(const [index,q] of lesson.questions.entries()){
+      await page.locator(`[data-answer="${index===0?1:q.value}"]`).click();
+      await page.locator('[data-action="next"]').click();
+    }
+    assert.deepEqual((await saved(page)).eras['6'].lessons,['basics']);
+    await page.locator('.result-panel [data-mode="focus"]').click();
+    for(let round=0;round<2;round++){
+      const plan = await session(page);
+      assert.equal(plan.mode,'focus');
+      const keys = plan.questions.map(q=>q.key);
+      assert.ok(keys.length>0 && keys.length<=6);
+      assert.equal(new Set(keys).size,keys.length);
+      assert.deepEqual(keys.filter(key=>!learned.has(key)),[],'Focus introduced an unstudied matchup');
+      if(round===0){
+        assert.ok(keys.includes(mistake.key),'The plan should revisit the actual miss');
+        for(const q of plan.questions){
+          await page.locator(`[data-answer="${q.value}"]`).click();
+          await page.locator('[data-action="next"]').click();
+        }
+        await page.locator('[data-action="again"]').click();
+      }
+    }
+  });
+  await run('A new study plan opens lesson notes, then practises the one matchup the trainer attempted',async page=>{
+    await page.goto(base+'#home');
+    const planCard = page.locator('.study-plan');
+    await planCard.getByRole('button',{name:'Start the first lesson'}).click();
+    assert.equal(await page.locator('main h1').innerText(),'The first three');
+    assert.equal(await session(page),null);
+    await page.locator('[data-action="lesson-start"]').click();
+    const first = (await session(page)).questions[0];
+    await page.locator('[data-answer="1"]').click();
+    await page.locator('.nav-item[data-nav="home"]').click();
+    await page.getByRole('dialog').getByRole('button',{name:'Leave session'}).click();
+    assert.match(await planCard.innerText(),/\b1 question\b/);
+    await planCard.locator('[data-mode="focus"]').click();
+    const plan = await session(page);
+    assert.equal(plan.mode,'focus');
+    assert.deepEqual(plan.questions.map(q=>q.key),[first.key]);
+    await page.locator(`[data-answer="${first.value}"]`).click();
+    await page.locator('[data-action="next"]').click();
+    assert.equal(await page.locator('.review-row').count(),1);
+    await page.locator('.nav-item[data-nav="home"]').click();
+    await page.locator('#era').selectOption('1');
+    assert.ok(await planCard.getByRole('button',{name:'Start the first lesson'}).isVisible());
+  });
   await runCheckpointBrowserChecks(run,base);
   await runLessonChartChecks(run,base);
   await runLearningBackBrowserTests(run,base);

@@ -80,19 +80,36 @@ test('Study priorities use actual mistakes and hints, include both attack and de
   assert.ok(focus.some(x=>x.reason==='hints'));assert.ok(!focus.some(x=>x.type==='Bug'||x.type==='Poison'));
   const related=studyPriorities(s.eras['1'],'1',3,1001);assert.deepEqual(related.map(x=>x.type).sort(),['Bug','Poison']);
 });
-test('Fresh learners get familiar starter practice, while focus sessions cover their priorities and revisit hard dual types',()=>{
+test('Focus starts empty and uses only encountered, directed matchups in each era',()=>{
   for(const era of ['1','2','6']){
     const b=freshState().eras[era];assert.deepEqual(studyPriorities(b,era),[]);
-    const first=buildStudySession(era,b,6,()=>.5,1000);assert.equal(first.length,6);
-    assert.ok(first.every(q=>q.ds.length===1&&[q.a,...q.ds].every(t=>['Water','Fire','Grass'].includes(t))));
+    assert.deepEqual(buildStudySession(era,b),[]);
+    b.records['Ground>Electric'] = {attempts:0,correct:0,streak:0,last:0,due:0};
     recordAnswer(b,'Electric>Ground',false,false,1000);
+    assert.deepEqual(buildStudySession(era,b).map(q => q.key), ['Electric>Ground']);
     recordAnswer(b,'Rock>Fire+Flying',false,false,1000);
     const focus=studyPriorities(b,era,3,1001),session=buildStudySession(era,b,6,()=>.5,1001);
-    assert.equal(new Set(session.map(q=>q.key)).size,6);
+    assert.deepEqual(session.map(q=>q.key).sort(), ['Electric>Ground','Rock>Fire+Flying']);
     for(const p of focus)assert.ok(session.some(q=>q.a===p.type||q.ds.includes(p.type)),p.type);
-    assert.ok(session.some(q=>q.key==='Electric>Ground'));
-    assert.ok(session.some(q=>q.key==='Rock>Fire+Flying'));
-    for(const q of session)assert.ok([q.a,...q.ds].every(t=>typesFor(era).includes(t)));
+  }
+});
+test('Checkpoint completions unlock only the exact rows of those lessons, including out-of-order chapters', () => {
+  for (const era of ['1','2','6']) {
+    for (const lesson of LESSONS) {
+      const bucket = freshState().eras[era];
+      bucket.lessons = [lesson.id];
+      const expected = lessonQuestions(lesson, era);
+      const questions = buildStudySession(era, bucket, 30, () => .5, 1000);
+      assert.deepEqual(questions.map(q => q.key).sort(), expected.map(q => q.key).sort(), era+' '+lesson.id);
+      for (const q of questions) assert.equal(q.value, dualEffectiveness(q.a,q.ds,era));
+      if (!expected.length) continue;
+      const seed = expected[0];
+      recordAnswer(bucket, seed.key, false, false, 1001);
+      const review = buildStudySession(era, bucket, 6, () => .5, 1002);
+      assert.ok(review.some(q => q.key === seed.key));
+      assert.ok(review.every(q => expected.some(row => row.key === q.key)));
+      assert.equal(new Set(review.map(q => q.key)).size, review.length);
+    }
   }
 });
 test('Mastered, up-to-date types leave the study priorities, and overdue refreshers return',()=>{
@@ -100,6 +117,7 @@ test('Mastered, up-to-date types leave the study priorities, and overdue refresh
   for(let i=0;i<3;i++)recordAnswer(b,'Water>Fire',true,false,2000+i);
   recordAnswer(b,'Water>Fire',true,false,2002+86400000);
   assert.deepEqual(studyPriorities(b,'6',3,2003+86400000),[]);
+  assert.deepEqual(buildStudySession('6',b,6,()=>.5,2003+86400000).map(q=>q.key),['Water>Fire']);
   const refresh=studyPriorities(b,'6',3,2002+4*86400000);assert.equal(refresh.length,2);
   assert.ok(refresh.every(p=>p.reason==='review'&&p.misses===0));
   for(const q of pairsFor('6')){for(let i=0;i<3;i++)recordAnswer(b,q.key,true,false,4000+i);recordAnswer(b,q.key,true,false,4002+86400000);}
