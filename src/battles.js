@@ -1,6 +1,6 @@
 import {BATTLE_SETS} from './battle-data.js';
 import {availablePokemon,pokemonTypes} from './pokemon.js';
-import {dualEffectiveness,effectiveness,multiplier,mnemonic} from './data.js';
+import {ERAS,typesFor,dualEffectiveness,effectiveness,multiplier,mnemonic} from './data.js';
 import {matchupKey} from './matchup.js';
 
 export function buildMoveSession(era,bucket,count=8,random=Math.random){
@@ -40,8 +40,28 @@ export function recordMoveChoice(bucket,q,index,now=Date.now()){
   return {value:selected.value,correct,assisted:false,moveIndex:index};
 }
 
+// Only compare eras where every type in the question exists.
+export function otherChartResults(q, era) {
+  const results = [];
+  for (const other of Object.keys(ERAS)) {
+    if (other === era) continue;
+    const types = typesFor(other);
+    if (!types.includes(q.a) || !q.ds.every(type => types.includes(type))) continue;
+    const value = dualEffectiveness(q.a, q.ds, other);
+    if (value !== q.value) results.push({era:other, value});
+  }
+  return results;
+}
+
+export function eraCorrection(q, choice, era) {
+  const matching = otherChartResults(q, era).filter(result => result.value === choice);
+  if (!matching.length) return '';
+  const eras = matching.map(result => ERAS[result.era].short).join(' and ');
+  return `Your ${multiplier(choice)} answer fits ${eras}. In ${ERAS[era].short}, ${q.a} → ${q.ds.join('/')} is ${multiplier(q.value)}.`;
+}
+
 export function mistakeExplanation(q,selected,era){
-  const start=`You chose ${multiplier(selected)}. This matchup is ${multiplier(q.value)}.`;
+  const start=eraCorrection(q,selected,era) || `You chose ${multiplier(selected)}. This matchup is ${multiplier(q.value)}.`;
   if(q.ds.length===2){
     const factors=q.ds.map(d=>effectiveness(q.a,d,era));
     const matchups=q.ds.map((d,index)=>`${q.a} → ${d} is ${multiplier(factors[index])}`).join(', ');

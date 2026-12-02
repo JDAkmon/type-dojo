@@ -6,7 +6,7 @@ import {showCheckpointDialog} from './checkpoint-dialog.js';
 import { typeText } from './type-text.js';
 import { recallClue } from './clues.js';
 import { mountAdPlacement } from './ads.js';
-import { buildMoveSession,recordMoveChoice,mistakeExplanation } from './battles.js';
+import { buildMoveSession,recordMoveChoice,mistakeExplanation,otherChartResults,eraCorrection } from './battles.js';
 import { matchupKey } from './matchup.js';
 import { createSoundPlayer } from './sound.js';
 import { moveExample } from './move-examples.js';
@@ -324,7 +324,7 @@ function quizActions(previous, nextLabel, tryAgain = false) {
   return `<div class="quiz-actions">${previous}${retry}${nextLabel ? `<button class="primary" data-action="next"${description}>${nextLabel} ${icon('arrow')}</button>` : ''}</div>`;
 }
 
-function resultReviewRow(question, answer, moves) {
+function resultReviewRow(question, answer, moves, era) {
   const selected = moves ? question.moves[answer.moveIndex] : null;
   const attack = selected ? `${esc(selected.move)} ${badge(selected.type)}` : badge(question.a);
   let correction = '';
@@ -332,9 +332,10 @@ function resultReviewRow(question, answer, moves) {
     const best = moves ? question.moves.filter(move => move.value === question.value).map(move => esc(move.move)).join(' or ') : '';
     correction = `<span>${moves ? 'Best choice' : 'Correct answer'} · <b>${best ? best+' · ' : ''}${multiplier(question.value)}</b></span>`;
   }
+  const history = !moves && !answer.correct ? eraCorrection(question, answer.value, era) : '';
   return `<div class="review-row"><span class="answer-dot ${answer.correct?'good':'bad'}">${icon(answer.correct?'check':'close')}</span>
     <span class="review-matchup">${attack} ${icon('arrow')} ${question.ds.map(type => badge(type)).join(' ')}</span>
-    <div class="review-values"><span>${answer.correct?'Correct':'First answer'} · <b>${multiplier(answer.value)}</b>${answer.assisted?' · Hint used':''}</span>${correction}</div>
+    <div class="review-values"><span>${answer.correct?'Correct':'First answer'} · <b>${multiplier(answer.value)}</b>${answer.assisted?' · Hint used':''}</span>${correction}${history ? `<span>${esc(history)}</span>` : ''}</div>
   </div>`;
 }
 
@@ -380,7 +381,7 @@ function resultView(round) {
       <p><b>${correct} / ${total}</b> ${moves?'best move choices':'correct · '+unaided+' without hints'}</p>
       ${notice}${challenge?challengeResult(passed):round.mode==='daily'?dailyResult(round.dailyDay):''}
       <div class="result-actions">${actions}${lesson?previousQuestionButton():''}<button class="secondary" data-nav="progress">See my progress</button><button class="secondary" data-mode="focus">Practice my tricky types</button></div>
-      <div class="answer-review">${round.questions.map((q,i) => resultReviewRow(q, round.answers[i], moves)).join('')}</div>
+      <div class="answer-review">${round.questions.map((q,i) => resultReviewRow(q, round.answers[i], moves, round.era)).join('')}</div>
     </section>`;
 }
 
@@ -405,7 +406,7 @@ return `${questionHeader(label)}<section class="battle-panel">
 const correctStamp = '<span class="battle-result-stamp">Nice call!</span>';
 
 function questionHeader(label) {
-  return `<div class="session-header"><button class="text-button" data-action="exit">${icon('close')} Leave session</button><span class="pill">${label} · ${ERAS[state.era].short}</span><b>${session.index+1} <span class="muted">/ ${session.questions.length}</span></b></div>
+  return `<div class="session-header"><button class="text-button" data-action="exit">${icon('close')} Leave session</button><span class="pill">${label} · ${ERAS[session.era].short}</span><b>${session.index+1} <span class="muted">/ ${session.questions.length}</span></b></div>
     <div class="progress-track session-track"><span style="width:${session.index/session.questions.length*100}%"></span></div>`;
 }
 
@@ -445,11 +446,22 @@ function questionFeedback(q, choice, retry) {
         <div><span>${moves?'Best move':'Correct answer'}</span><b>${expected}</b><span>${LABELS[q.value]}</span></div>
       </div>`;
   const notes = [];
+  if (!moves && !correct) {
+    const correction = eraCorrection(q, choice, session.era);
+    if (correction) notes.push(correction);
+  }
   if (retry) notes.push('This retry is unscored. Your first answer counts toward your score.');
   if (!retry && session.hint) notes.push('Hint used · Assisted practice.');
   if (winners.length>1) notes.push(`Also correct: ${winners.filter(m=>m!==best).map(m=>esc(m.move)).join(', ')}.`);
   return `<div class="feedback ${correct?'good':'bad'}" role="status">${verdict}
     ${memoryFeedback(q,attack,correct)}${notes.length?`<small>${notes.join(' ')}</small>`:''}</div>`;
+}
+
+function questionRules(q) {
+  const {era, mode} = session;
+  const varies = mode !== 'moves' && otherChartResults(q, era).length > 0;
+  const matchup = mode === 'moves' ? 'Choose by type multiplier.' : `${typeText(q.a)} move → ${typeText(q.ds.join(' / '))} defender.`;
+  return `<p class="question-rules"><strong>${ERAS[era].name} rules</strong> · ${matchup}${varies ? ' This matchup changes between eras.' : ''}</p>`;
 }
 
 function questionTurn(q) {
@@ -463,7 +475,7 @@ function questionTurn(q) {
     const best = moves ? q.moves.find(m=>m.value===q.value) : null;
     const prompt = moves ? `Which move should ${esc(byId(q.pokemonId).name)} use against ${typeText(q.ds.join(' / '))}?`
       : `A ${typeText(q.a)} move hits ${typeText(q.ds.join(' / '))}. How effective is it?`;
-    return `<div class="retry-choices"><p id="retry-instructions"><b>Unscored retry</b> · ${prompt}</p>
+    return `<div class="retry-choices">${questionRules(q)}<p id="retry-instructions"><b>Unscored retry</b> · ${prompt}</p>
       ${options()}</div>
       <details class="retry-explanation"${x.retry.explanationOpen?' open':''}><summary>Read the explanation</summary>
         <b>${best?esc(best.move)+' · ':''}${multiplier(q.value)} · ${LABELS[q.value]}</b>
@@ -478,9 +490,9 @@ function questionTurn(q) {
         ${quizActions(previous,next,!correct && canRetry(x))}</div>${moves?q.moves.map(moveInfo).join(''):''}`;
   }
 
-  if (moves) return `${options()}<p class="small muted key-help">Use the number keys to choose a move.</p>`;
+  if (moves) return `${questionRules(q)}${options()}<p class="small muted key-help">Use the number keys to choose a move.</p>`;
   const hint = !['daily','challenge'].includes(x.mode) ? `<button class="text-button hint-button" data-action="hint">${icon('spark')} Give me a clue</button>` : '';
-  return `${mistakeReminder(q)}${options()}<div class="quiz-response">${x.hint?questionHint(q,state.era):hint}${previous?quizActions(previous):''}
+  return `${mistakeReminder(q)}${questionRules(q)}${options()}<div class="quiz-response">${x.hint?questionHint(q,x.era):hint}${previous?quizActions(previous):''}
     ${x.hint?'':'<p class="small muted key-help">Use the number keys to answer.</p>'}</div>`;
 }
 

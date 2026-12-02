@@ -57,8 +57,8 @@ function chartHistoryClue(attack, defender, era) {
     : 'From Generation II onward, picture Fire melting part of an incoming ice shard. How much of the hit gets through?';
   if (pair === 'Bug>Poison' || pair === 'Poison>Bug') {
     if (era === '1') return attack === 'Bug'
-      ? 'Generation I gives each side a weakness to the other. This time the swarm cracks the poison vial. Which side is defending?'
-      : 'Generation I gives each side a weakness to the other. This time the bug spray hits the swarm. Which side is defending?';
+      ? 'Generation I: a monarch caterpillar chews through a toxic milkweed leaf. The bug is doing the damage. Which type is defending?'
+      : 'Generation I: turn the picture around. Bug spray hits the swarm. Which type is doing the damage this time?';
     return attack === 'Bug' ? 'From Generation II onward, the Poison defender’s fumes thin out an incoming swarm. How much of the swarm reaches it?'
       : 'From Generation II onward, Poison lost its old advantage over Bug. Picture a drop of poison landing on Caterpie like an ordinary hit. Which type is defending this time?';
   }
