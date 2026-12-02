@@ -4,13 +4,14 @@ import {readFileSync} from 'node:fs';
 import {BATTLE_SETS} from '../src/battle-data.js';
 import {buildMoveSession,recordMoveChoice,mistakeExplanation,matchupHistory} from '../src/battles.js';
 import {byId,availablePokemon,pokemonTypes} from '../src/pokemon.js';
+import {makeSession, restoreSession} from '../src/session.js';
 import {dualEffectiveness,typesFor} from '../src/data.js';
 import {freshState,validateState,mastered,buildStudySession,stats} from '../src/progress.js';
 const evidence=JSON.parse(readFileSync(new URL('../assets/data/move-evidence.json',import.meta.url),'utf8'));
 
 test('Every battle move fits the exact evolution and named game, with historical move types',()=>{
   for(const [era,sets] of Object.entries(BATTLE_SETS))for(const set of sets){
-    assert.ok(availablePokemon(era).some(p=>p.id===set.pokemonId));
+    assert.ok(availablePokemon(era,set.moves[0].versionGroup).some(p=>p.id===set.pokemonId));
     assert.equal(byId(set.pokemonId).name,set.pokemonName);
     assert.ok(set.moves.length>=3&&set.moves.length<=4);
     assert.equal(new Set(set.moves.map(m=>m.type)).size,set.moves.length);
@@ -51,6 +52,22 @@ test('Tied best moves count equally and move choice never grants multiplier mast
   assert.ok(buildStudySession('6',b,6,()=>.5,2001).some(q=>q.key===key));
   assert.deepEqual(validateState(s),s);
   assert.equal(s.eras['1'].battles.attempts,0);
+});
+
+test('Move choices and saves use Alolan Geodude across chart eras and keep the attacker’s verified moves',()=>{
+  for(const era of ['1','2','6']){
+    const pool=buildMoveSession(era,freshState().eras[era],10000,()=>.5);
+    const q=pool.find(q=>q.targetId===10109);
+    assert.ok(q,era);
+    assert.deepEqual(new Set(q.ds),new Set(['Rock','Electric']));
+    const round=makeSession('moves',era,[q]);
+    const resumed=restoreSession(round).questions[0];
+    assert.equal(byId(resumed.targetId).name,'Alolan Geodude');
+    assert.deepEqual(resumed.moves,q.moves);
+    assert.equal(resumed.value,q.value);
+    const wrongForm={...q,targetId:74};
+    assert.throws(()=>restoreSession(makeSession('moves',era,[wrongForm])),/Invalid move battle/);
+  }
 });
 
 test('Immunity feedback distinguishes a single defender type from two factors',()=>{

@@ -15,8 +15,7 @@ DATA = f"https://raw.githubusercontent.com/PokeAPI/pokeapi/{DATA_REV}/data/v2/cs
 ART = f"https://raw.githubusercontent.com/PokeAPI/sprites/{ART_REV}/sprites/pokemon/"
 CACHE = Path(tempfile.gettempdir()) / f"type-dojo-pokemon-{DATA_REV}"
 ASSETS = ROOT / "assets" / "pokemon"
-NAMED = ("red-blue", "yellow", "crystal", "black-2-white-2", "omega-ruby-alpha-sapphire",
-         "lets-go-pikachu-lets-go-eevee", "scarlet-violet")
+CHART_GENERATIONS = (1, 5, 9)
 
 
 def rows(name):
@@ -29,9 +28,8 @@ def rows(name):
         yield from csv.DictReader(source)
 
 
-def selected_portraits():
-    versions = {int(r["id"]): r for r in rows("version_groups")}
-    games = {r["identifier"]: int(r["id"]) for r in versions.values()}
+def selected_portraits(sources):
+    versions = {r["id"]: int(r["generation_id"]) for r in rows("version_groups")}
     type_names = {r["id"]: r["identifier"].capitalize() for r in rows("types") if int(r["id"]) <= 18}
     current = defaultdict(list)
     prior = defaultdict(lambda: defaultdict(list))
@@ -41,68 +39,50 @@ def selected_portraits():
     for row in rows("pokemon_types_past"):
         prior[int(row["pokemon_id"])][int(row["generation_id"])].append(
             (int(row["slot"]), type_names[row["type_id"]]))
-    learns = defaultdict(set)
-    for row in rows("pokemon_moves"):
-        learns[int(row["pokemon_id"])].add(int(row["version_group_id"]))
     forms = {int(r["pokemon_id"]): r for r in rows("pokemon_forms") if r["is_default"] == "1"}
     forms_en = {r["pokemon_form_id"]: r["pokemon_name"] for r in rows("pokemon_form_names")
                 if r["local_language_id"] == "9" and r["pokemon_name"]}
     species_en = {r["pokemon_species_id"]: r["name"] for r in rows("pokemon_species_names")
                   if r["local_language_id"] == "9"}
-    # Retain all existing named actors and their GIFs as the first choice.
+    # Read only the curated roster. Its animated actors take precedence in practice.
     script = "import {POKEMON} from './src/pokemon.js'; console.log(JSON.stringify(POKEMON.map(p => p.id)))"
     curated = set(json.loads(subprocess.check_output(
         ["node", "--input-type=module", "-e", script], cwd=ROOT, encoding="utf-8")))
-    targets = {game: {games[game]} for game in NAMED}
-    # The era-wide reference is also used without a named game. All species in
-    # the first two chart eras are represented in R/B and B2/W2 respectively.
-    targets["era-6"] = {vid for vid, g in versions.items() if int(g["generation_id"]) >= 6}
-    covered = set()
-    candidates = defaultdict(set)
-    metadata = {}
+    # Keep previously shipped form IDs usable in saved sessions.
+    bundled = {int(Path(name).stem) for name in sources
+               if name.endswith(".png") and Path(name).with_suffix(".gif").name not in sources}
+    records = {}
+    historical = {}
+    choices = defaultdict(list)
     for row in rows("pokemon"):
         pid = int(row["id"])
-        # Ride-only Koraidon/Miraidon models have no battle form.
-        if pid not in forms:
-            continue
-        form = forms[pid]
-        vg = form["introduced_in_version_group_id"]
-        if not vg:
-            continue
-        introduced = int(versions[int(vg)]["generation_id"])
+        form = forms.get(pid)
+        if not form or not form["introduced_in_version_group_id"] or not current[pid]:
+            continue  # Ride-only models have no battle form.
+        dex = int(row["species_id"])
+        introduced = versions[form["introduced_in_version_group_id"]]
+        types = [t for _, t in sorted(current[pid])]
         name = forms_en.get(form["id"], species_en[row["species_id"]])
-        metadata[pid] = (name, introduced, form["is_battle_only"] == "1")
-        for game, groups in targets.items():
-            for group in learns[pid] & groups:
-                gen = int(versions[group]["generation_id"])
-                if gen < introduced:
-                    continue
-                last_old_gen = next((g for g in sorted(prior[pid]) if gen <= g), None)
-                slots = current[pid] if last_old_gen is None else prior[pid][last_old_gen]
-                types = tuple(t for _, t in sorted(slots))
-                if not types:
-                    continue
-                cell = (game, tuple(sorted(types)))
-                if pid in curated:
-                    covered.add(cell)
-                else:
-                    candidates[pid, types].add(cell)
-    # One local picture can illustrate the same pair in several named games.
-    # Prefer a normal form over a temporary transformation when coverage ties.
-    remaining = {cell for cells in candidates.values() for cell in cells} - covered
-    selected = []
-    while remaining:
-        best = max(candidates, key=lambda key: (
-            len(candidates[key] & remaining), not metadata[key[0]][2], -key[0]))
-        cells = candidates[best] & remaining
-        pid, types = best
-        name, introduced, _ = metadata[pid]
-        selected.append([pid, name, list(types), introduced, sorted(game for game, _ in cells)])
-        remaining -= cells
-    all_cells = covered | {cell for cells in candidates.values() for cell in cells}
-    for game in targets:
-        print(f"{game}: {sum(g == game for g, _ in all_cells)} exact defender typings")
-    return sorted(selected)
+        records[pid] = [pid, name, types, introduced, dex]
+        for generation in CHART_GENERATIONS:
+            actual = types
+            if introduced <= generation:
+                cutoff = next((g for g in sorted(prior[pid]) if generation <= g), None)
+                if cutoff is not None:
+                    actual = [t for _, t in sorted(prior[pid][cutoff])]
+                    historical.setdefault(pid, {})[generation] = actual
+            if (generation < 6 and "Fairy" in actual) or (generation == 1 and {"Dark", "Steel"} & set(actual)):
+                continue
+            choices[generation, tuple(sorted(actual))].append(pid)
+    for candidates in choices.values():
+        if not any(pid in curated or pid in bundled for pid in candidates):
+            # A new typing needs just one portrait, preferably a persistent form.
+            bundled.add(min(candidates, key=lambda pid: (forms[pid]["is_battle_only"] == "1", pid)))
+    selected = [records[pid] for pid in sorted(bundled)]
+    historical = {pid: entries for pid, entries in sorted(historical.items()) if pid in curated or pid in bundled}
+    for generation in CHART_GENERATIONS:
+        print(f"Chart ending Gen {generation}: {sum(g == generation for g, _ in choices)} real typings")
+    return selected, historical
 
 
 def fetch_portrait(pid):
@@ -116,9 +96,9 @@ def fetch_portrait(pid):
 
 
 def main():
-    selected = selected_portraits()
     manifest = ASSETS / "sources.json"
     sources = {r["file"]: r for r in json.loads(manifest.read_text(encoding="utf-8"))}
+    selected, historical = selected_portraits(sources)
     missing = []
     for pid in sorted({row[0] for row in selected}):
         name = f"{pid}.png"
@@ -131,11 +111,12 @@ def main():
             sources[entry["file"]] = entry
     manifest.write_text(json.dumps(list(sources.values()), indent=2) + "\n", encoding="utf-8")
     header = ("// Generated by scripts/build-defender-portraits.py from pinned PokéAPI data.\n"
-              "// [PokéAPI form-specific Pokémon ID, display name, exact types, debut generation, game groups]\n"
+              "// [PokéAPI form-specific Pokémon ID, display name, exact types, debut generation, National Pokédex number]\n"
               "export const defenderPortraits = [\n")
     lines = ["  " + json.dumps(row, ensure_ascii=False) for row in selected]
-    footer = ("\n].map(([id, name, types, generation, games]) => "
-              "({id, name, types, generation, games, stillOnly:true}));\n")
+    footer = ("\n].map(([id, name, types, generation, nationalDex]) => "
+              "({id, name, types, generation, nationalDex, stillOnly:true}));\n\n")
+    footer += "export const earlierTypes = " + json.dumps(historical, ensure_ascii=False, indent=2) + ";\n"
     (ROOT / "src" / "defender-portraits.js").write_text(header + ",\n".join(lines) + footer, encoding="utf-8")
     print(f"{len(selected)} supplemental entries, {len(missing)} newly bundled PNGs.")
 

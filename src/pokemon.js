@@ -1,4 +1,5 @@
-import {defenderPortraits} from './defender-portraits.js';
+import {typesFor} from './data.js';
+import {defenderPortraits, earlierTypes} from './defender-portraits.js';
 
 // Species typings are separate from move types. Sprite art is shared across chart eras.
 export const POKEMON = [
@@ -29,16 +30,15 @@ export const POKEMON = [
 ].map(([id,name,types,generation])=>({id,name,types,generation}));
 
 export const BUDDIES = [25,1,4,7,133];
+const chartGeneration = {'1':1, '2':5, '6':9};
 export function pokemonTypes(pokemon, era) {
-  if(pokemon.id===35 && era!=='6') return ['Normal'];
-  if(pokemon.id===81 && era==='1') return ['Electric'];
-  return [...pokemon.types];
+  return [...(earlierTypes[pokemon.id]?.[chartGeneration[era]] ?? pokemon.types)];
 }
 const versionGenerations = {
   'red-blue':1, yellow:1, crystal:2, 'black-2-white-2':5,
   'omega-ruby-alpha-sapphire':6, 'lets-go-pikachu-lets-go-eevee':7, 'scarlet-violet':9
 };
-// Bundled base forms without a Scarlet/Violet learnset, including DLC. See assets/ATTRIBUTION.md.
+// The named game's roster applies to an attacker's learnset.
 const absentFromScarletViolet = new Set([10,12,15,16,63,66,95,114,124,598]);
 
 export function availablePokemon(era, versionGroup) {
@@ -51,17 +51,36 @@ export function availablePokemon(era, versionGroup) {
     return true;
   });
 }
-export function pokemonForTypes(types, era, versionGroup) {
-  const gameGen = versionGenerations[versionGroup];
-  if (gameGen && (gameGen === 1 ? '1' : gameGen < 6 ? '2' : '6') !== era) return undefined;
-  const matches = actual => actual.length === types.length && actual.every(t => types.includes(t));
-  const animated = availablePokemon(era, versionGroup).find(p => matches(pokemonTypes(p, era)));
-  if (animated) return animated;
-  const game = versionGroup ?? ({'1':'red-blue', '2':'black-2-white-2', '6':'era-6'})[era];
-  return defenderPortraits.find(p => p.games.includes(game) && matches(p.types));
+const defenderRoster = [...POKEMON, ...defenderPortraits];
+const catalogByEra = new Map();
+
+function catalogFor(era) {
+  if (!catalogByEra.has(era)) {
+    const allowed = new Set(typesFor(era));
+    const byTyping = new Map();
+    for (const pokemon of defenderRoster) {
+      const types = pokemonTypes(pokemon, era);
+      if (!types.every(type => allowed.has(type))) continue;
+      const key = types.sort().join('+');
+      if (!byTyping.has(key)) byTyping.set(key, pokemon);
+    }
+    catalogByEra.set(era, {allowed, byTyping, roster:Object.freeze([...byTyping.values()])});
+  }
+  return catalogByEra.get(era);
+}
+
+export function trainingDefenders(era) {
+  return catalogFor(era).roster;
+}
+
+export function pokemonForTypes(types, era) {
+  if (!Array.isArray(types) || types.length < 1 || types.length > 2) return undefined;
+  const catalog = catalogFor(era);
+  if (!types.every(type => catalog.allowed.has(type))) return undefined;
+  return catalog.byTyping.get([...types].sort().join('+'));
 }
 export function representative(type,era) {
-  return pokemonForTypes([type],era)||availablePokemon(era).find(p=>pokemonTypes(p,era).includes(type));
+  return pokemonForTypes([type],era);
 }
 export function byId(id) {
   const number = Number(id);

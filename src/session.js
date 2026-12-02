@@ -3,7 +3,7 @@ import {ERAS, LESSONS, typesFor, dualEffectiveness} from './data.js';
 import {matchupKey} from './matchup.js';
 import {lessonQuestions, studiedMatchups, recordChallenge, CHALLENGE_SIZE} from './progress.js';
 import {BATTLE_SETS} from './battle-data.js';
-import {availablePokemon, pokemonTypes} from './pokemon.js';
+import {byId, pokemonTypes} from './pokemon.js';
 
 export const SESSION_KEY = 'type-dojo-session-v1';
 export const READING_KEY = 'type-dojo-reading-v1';
@@ -89,7 +89,7 @@ function readRound(value) {
     const clean = {a:q.a, ds:[...q.ds], key:matchupKey(q.a,q.ds), value:dualEffectiveness(q.a,q.ds,era)};
     if (mode !== 'moves') return clean;
     const set = BATTLE_SETS[era].find(s => s.pokemonId === q.pokemonId && s.game === q.game);
-    const target = availablePokemon(era).find(p => p.id === q.targetId);
+    const target = Number.isInteger(q.targetId) && byId(q.targetId);
     if (!set || !target || matchupKey(q.a,pokemonTypes(target,era)) !== clean.key || !Array.isArray(q.moves) || q.moves.length !== set.moves.length) throw new Error('Invalid move battle.');
     const moves = q.moves.map(m => {
       const known = set.moves.find(k => k.moveId === m.moveId);
@@ -105,7 +105,11 @@ function readRound(value) {
     const expected = lessonQuestions(lesson,era);
     if (expected.length !== questions.length || questions.some(q => !expected.some(e => e.key === q.key))) throw new Error('Invalid lesson.');
   }
-  if(mode==='daily' && JSON.stringify(questions)!==JSON.stringify(dailyQuestions(era,value.dailyDay)))throw new Error('Invalid daily questions.');
+  if (mode === 'daily') {
+    const saved = JSON.stringify(questions);
+    if (saved !== JSON.stringify(dailyQuestions(era, value.dailyDay)) &&
+        saved !== JSON.stringify(dailyQuestions(era, value.dailyDay, {legacyPairs:true}))) throw new Error('Invalid daily questions.');
+  }
   if (mode === 'challenge' && questions.length !== CHALLENGE_SIZE) throw new Error('Invalid challenge.');
   if (value.focusType && questions.some(q => q.a !== value.focusType)) throw new Error('Invalid focused session.');
   const {index, answered, hint, finalized} = value;

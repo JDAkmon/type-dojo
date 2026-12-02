@@ -15,7 +15,7 @@ test('Every move example belongs to that exact Pokémon and a game in the chosen
     const example=moveExample(type,era);
     if(era==='1'&&type==='Dragon'){assert.equal(example,null);continue;}
     assert.ok(example,`${era} ${type}`);
-    assert.ok(availablePokemon(era).some(p=>p.id===example.pokemonId));
+    assert.ok(availablePokemon(era,example.versionGroup).some(p=>p.id===example.pokemonId));
     assert.equal(byId(example.pokemonId).name,example.pokemonName);
     const species=evidence.pokemon[example.pokemonId];
     const learnset=species.moves.find(m=>m.slug===example.slug);

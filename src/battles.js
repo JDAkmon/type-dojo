@@ -1,11 +1,11 @@
 import {BATTLE_SETS} from './battle-data.js';
-import {availablePokemon,pokemonTypes} from './pokemon.js';
+import {trainingDefenders,pokemonTypes} from './pokemon.js';
 import {ERAS,typesFor,dualEffectiveness,effectiveness,multiplier,mnemonic} from './data.js';
 import {matchupKey} from './matchup.js';
 
 export function buildMoveSession(era,bucket,count=8,random=Math.random){
   const pool=[];
-  for(const set of BATTLE_SETS[era])for(const target of availablePokemon(era, set.moves[0].versionGroup)){
+  for(const set of BATTLE_SETS[era])for(const target of trainingDefenders(era)){
     const ds=pokemonTypes(target,era);
     const moves=set.moves.map(m=>({...m,value:dualEffectiveness(m.type,ds,era)}));
     const value=Math.max(...moves.map(m=>m.value));

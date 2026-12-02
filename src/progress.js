@@ -1,6 +1,7 @@
 import {validDay,evolutionStage} from './journey.js';
 import { ERAS, typesFor, pairsFor, dualEffectiveness, LESSONS } from './data.js';
 import { matchupKey, normalizeKey } from './matchup.js';
+import { pokemonForTypes, pokemonTypes, trainingDefenders } from './pokemon.js';
 export const STORAGE_KEY='type-dojo-v1';
 const freshBucket=()=>({daily:{},buddyStage:0,records:{},lessons:[],xp:0,days:[],challenge:null,battles:{attempts:0,correct:0}});
 export const freshState=()=>({version:1,era:'6',eras:{'1':freshBucket(),'2':freshBucket(),'6':freshBucket()}});
@@ -39,6 +40,14 @@ export function restoreProgress(state,snapshot){
 export const RETENTION_GAP=12*60*60*1000;
 export const mastered=r=>!!r&&r.streak>=3&&r.retained===true;
 export const due=(r,now=Date.now())=>!!r&&(r.streak===0||r.due<=now);
+// Keep old chart-only practice in the trainer's history, but draw fresh questions from real typings.
+function trainableRecords(bucket, era) {
+  const types = typesFor(era);
+  return Object.entries(bucket.records).filter(([key]) => {
+    const [attack, defenders] = key.split('>');
+    return types.includes(attack) && pokemonForTypes(defenders.split('+'), era);
+  });
+}
 export function recordAnswer(bucket,key,correct,assisted=false,now=Date.now(),evidence=null) {
   key=normalizeKey(key);
   const old=bucket.records[key]||{attempts:0,correct:0,streak:0,due:0};
@@ -59,7 +68,7 @@ export function stats(bucket,era,now=Date.now()) {
   const pairs=pairsFor(era),records=pairs.map(p=>bucket.records[p.key]).filter(Boolean);
   const attempted=Object.values(bucket.records).reduce((sum,r)=>sum+r.attempts,0);
   const correct=Object.values(bucket.records).reduce((sum,r)=>sum+r.correct,0);
-  return {total:pairs.length,seen:records.length,mastered:records.filter(mastered).length,due:Object.values(bucket.records).filter(r=>due(r,now)).length,attempted,accuracy:attempted?Math.round(correct/attempted*100):0,xp:bucket.xp};
+  return {total:pairs.length,seen:records.length,mastered:records.filter(mastered).length,due:trainableRecords(bucket,era).filter(([,r])=>due(r,now)).length,attempted,accuracy:attempted?Math.round(correct/attempted*100):0,xp:bucket.xp};
 }
 export function lessonQuestions(lesson,era) {
   const valid=typesFor(era);
@@ -78,7 +87,7 @@ export function buildSession(mode,era,bucket,count=10,random=Math.random,now=Dat
     return shuffle([...zeros,...others],random);
   }
   if(mode==='review'){
-    pool=Object.entries(bucket.records).filter(([,r])=>due(r,now)).map(([key])=>{const [a,def]=key.split('>'),ds=def.split('+');return {a,ds,key,value:dualEffectiveness(a,ds,era)};});
+    pool=trainableRecords(bucket,era).filter(([,r])=>due(r,now)).map(([key])=>{const [a,def]=key.split('>'),ds=def.split('+');return {a,ds,key,value:dualEffectiveness(a,ds,era)};});
     const mistakes=recentMistakes(bucket,era,3),seeds=mistakes.map(m=>q=>q.key===m.key);
     for(const m of mistakes){
       if(m.record.lastMistake.kind!=='multiplier')continue;
@@ -89,7 +98,8 @@ export function buildSession(mode,era,bucket,count=10,random=Math.random,now=Dat
   }
   if(mode==='dual') {
     const ts=typesFor(era);
-    pool=ts.flatMap(a=>ts.flatMap((d,i)=>ts.slice(i+1).map(e=>({a,ds:[d,e],key:matchupKey(a,[d,e]),value:dualEffectiveness(a,[d,e],era)}))));
+    const defenders=trainingDefenders(era).map(p=>pokemonTypes(p,era)).filter(ds=>ds.length===2);
+    pool=ts.flatMap(a=>defenders.map(ds=>({a,ds:[...ds],key:matchupKey(a,ds),value:dualEffectiveness(a,ds,era)})));
   }
   return selectQuestions(pool,bucket,count,random,now);
 }
@@ -125,9 +135,9 @@ function selectQuestions(pool,bucket,count,random,now,seeds=[]){
 }
 export function studyPriorities(bucket,era,limit=3,now=Date.now()){
   const types=typesFor(era),totals=new Map(types.map(type=>[type,{type,attempts:0,misses:0,hints:0,learning:0,review:0,struggling:0}]));
-  for(const [key,r] of Object.entries(bucket.records)){
+  for(const [key,r] of trainableRecords(bucket,era)){
     const [a,def]=key.split('>'),involved=[...new Set([a,...def.split('+')])];
-    if((!r.attempts&&!r.moveMisses)||involved.some(t=>!totals.has(t)))continue;
+    if(!r.attempts&&!r.moveMisses)continue;
     for(const type of involved){
       const item=totals.get(type);item.attempts+=r.attempts;
       if(!mastered(r)||r.moveMisses){item.misses+=r.attempts-r.correct+(r.moveMisses||0);item.hints+=r.assisted||0;item.learning++;if(r.streak===0||r.moveMisses)item.struggling++;}
@@ -147,14 +157,11 @@ export function studiedMatchups(era, bucket) {
     if (!bucket.lessons.includes(lesson.id)) continue;
     for (const question of lessonQuestions(lesson, era)) known.set(question.key, question);
   }
-  const valid = typesFor(era);
-  for (const [key, record] of Object.entries(bucket.records)) {
+  for (const [key, record] of trainableRecords(bucket,era)) {
     if (known.has(key) || !(record.attempts > 0 || record.moveMisses > 0)) continue;
     const [a, defenders] = key.split('>');
     const ds = defenders.split('+');
-    if ([a, ...ds].every(type => valid.includes(type))) {
-      known.set(key, {a, ds, key, value:dualEffectiveness(a, ds, era)});
-    }
+    known.set(key, {a, ds, key, value:dualEffectiveness(a, ds, era)});
   }
   return [...known.values()];
 }
@@ -184,8 +191,7 @@ export function buildStudySession(era, bucket, count = 6, random = Math.random, 
   return selectQuestions(pool, bucket, size, random, now, seeds);
 }
 export function recentMistakes(bucket,era,limit=3){
-  const ts=typesFor(era);
-  return Object.entries(bucket.records).filter(([,r])=>(r.attempts>0||r.moveMisses>0)&&(r.streak===0||r.moveMisses)&&r.lastMistake).sort((a,b)=>b[1].lastMistake.at-a[1].lastMistake.at).map(([key,record])=>{const [a,def]=key.split('>'),ds=def.split('+');return {key,a,ds,value:dualEffectiveness(a,ds,era),record};}).filter(q=>[q.a,...q.ds].every(t=>ts.includes(t))).slice(0,limit);
+  return trainableRecords(bucket,era).filter(([,r])=>(r.attempts>0||r.moveMisses>0)&&(r.streak===0||r.moveMisses)&&r.lastMistake).sort((a,b)=>b[1].lastMistake.at-a[1].lastMistake.at).map(([key,record])=>{const [a,def]=key.split('>'),ds=def.split('+');return {key,a,ds,value:dualEffectiveness(a,ds,era),record};}).slice(0,limit);
 }
 function addRecordCounts(left, right) {
   const total = left + right;

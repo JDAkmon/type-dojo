@@ -1,9 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LESSONS} from '../src/data.js';
+import {LESSONS, typesFor, dualEffectiveness} from '../src/data.js';
+import {pokemonForTypes} from '../src/pokemon.js';
 import {matchupKey} from '../src/matchup.js';
 import {freshState,recordAnswer,validateState,mastered,RETENTION_GAP,lessonQuestions,buildSession,buildStudySession,recentMistakes,stats} from '../src/progress.js';
 import {mistakeExplanation,recordMoveChoice} from '../src/battles.js';
+
+test('Dual practice draws every real pair for every attacking type under the selected chart', () => {
+  for (const era of ['1','2','6']) {
+    const types = typesFor(era);
+    const pairs = types.flatMap((type, i) => types.slice(i + 1).map(other => [type, other]));
+    const expected = pairs.filter(pair => pokemonForTypes(pair, era));
+    const questions = buildSession('dual', era, freshState().eras[era], 3000, () => .5);
+    const keys = new Set(questions.map(q => q.key));
+    assert.equal(keys.size, expected.length * types.length);
+    assert.equal(keys.size, questions.length);
+    for (const type of types) {
+      for (const pair of expected) assert.ok(keys.has(matchupKey(type, pair)));
+      assert.ok(keys.has(matchupKey(type, ['Electric','Rock'])));
+      assert.ok(!keys.has(matchupKey(type, ['Rock','Ghost'])));
+    }
+    assert.ok(questions.every(q => q.value === dualEffectiveness(q.a,q.ds,era)));
+    for (const lesson of LESSONS) {
+      assert.ok(lessonQuestions(lesson,era).every(q => pokemonForTypes(q.ds,era)));
+    }
+  }
+});
+
+test('A retired hypothetical pairing still counts as past practice and cannot seed another review', () => {
+  const state = freshState(), bucket = state.eras['1'];
+  recordAnswer(bucket,'Water>Ghost+Rock',false,false,1000,{selected:2});
+  const saved = validateState(state).eras['1'];
+  const history = stats(saved,'1',2000);
+  assert.equal(history.attempted,1);
+  assert.equal(history.xp,2);
+  assert.equal(history.due,0);
+  assert.ok(saved.records['Water>Ghost+Rock']);
+  assert.deepEqual(recentMistakes(saved,'1'),[]);
+  assert.deepEqual(buildSession('review','1',saved),[]);
+  assert.deepEqual(buildStudySession('1',saved),[]);
+  recordAnswer(saved,'Water>Electric+Rock',false,false,2000,{selected:1});
+  assert.deepEqual(buildStudySession('1',saved).map(q => q.key),['Water>Electric+Rock']);
+  assert.equal(stats(saved,'1',3000).due,1);
+});
 
 test('Defender order shares keys across lessons, practice, answering, backups, and due review',()=>{
   assert.equal(matchupKey('Fire',['Water','Grass']),matchupKey('Fire',['Grass','Water']));
