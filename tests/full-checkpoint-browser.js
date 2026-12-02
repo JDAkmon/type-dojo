@@ -72,12 +72,16 @@ async function loadHistory(page, base, state) {
   await page.locator('.study-plan').waitFor();
 }
 
-function compareTrickyPlans(source, target) {
+function compareTrickyPlans(source, target, practice) {
   const now = Date.UTC(2030, 0, 1);
   for (const era of ['1','2','6']) {
     const original = source.eras[era], restored = target.eras[era];
-    assert.equal(restored.records['Ground>Flying+Water'].attempts, 0);
-    assert.equal(restored.records['Ground>Flying+Water'].moveMisses, 1);
+    const moveMiss = 'Ground>Flying+Water';
+    // The earlier move choice starts with zero numerical attempts. The randomized
+    // practice round may then pick this same matchup for its first scored answer.
+    const practiced = era === practice.era && practice.questions[0].key === moveMiss;
+    assert.equal(restored.records[moveMiss].attempts, Number(practiced));
+    assert.equal(restored.records[moveMiss].moveMisses, 1);
     assert.deepEqual(studyPlan(era, restored, 6, now), studyPlan(era, original, 6, now));
     assert.deepEqual(buildStudySession(era, restored, 6, () => .25, now),
       buildStudySession(era, original, 6, () => .25, now));
@@ -135,7 +139,7 @@ export async function runFullCheckpointChecks(run, base) {
       const received = await snapshot(target);
       assert.deepEqual(received.data, expected.data);
       assert.deepEqual(restoreSession(received.round), restoreSession(expected.round));
-      compareTrickyPlans(expected.data, received.data);
+      compareTrickyPlans(expected.data, received.data, original);
       assert.ok(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await target.reload();
       await target.locator('.retry-explanation[open]').waitFor();
