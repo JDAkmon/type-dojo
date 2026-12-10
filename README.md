@@ -39,6 +39,7 @@ The app has no dependencies and makes no external requests. Everything works wit
 
 ## Learn from zero to hero
 
+- **Quick Practice** opens a continuous single-type drill from Home or the Practice Arena. Correct answers advance immediately. A miss pauses for a memory hook and comes back after other matchups. Use **Finish** any time to see your score. A full training code can carry the run to another device.
 - **Ground Zero** teaches all 225 Gen I, 289 Gen II–V, or 324 Gen VI+ single-type matchups in scored chapter sets. Both attack directions and neutral matchups are included. Each set has up to eight questions. Pass every required set in a chapter with 75% correct on unaided first answers to complete it. Earlier chapter passes count toward each opening set. Finishing all available chapters opens graduation and the Type Hero challenge.
 - Open **Lesson type chart** in a chapter to look up its attackers and defenders under the selected game rules. The dual-type chapter shows how the two multipliers combine for each target.
 - Chapter 4’s second scored set teaches Poison attacking Grass (2×). Chapter 5’s second scored set in Gen VI+ teaches Poison attacking Fairy (2×) and Dark attacking Fairy (½×). The lesson notes include each example and its memory hook.

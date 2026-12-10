@@ -5,6 +5,7 @@ import {runLessonChartChecks} from './lesson-charts-browser.js';
 import {runCourseCoverageChecks} from './ground-zero-coverage-browser.js';
 import {runEraTrainerChecks} from './era-trainer-browser.js';
 import {runResultReviewChecks} from './result-review-browser.js';
+import {runQuickPracticeChecks} from './quick-practice-browser.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {runNavigationBrowserChecks} from './navigation-browser.js';
@@ -116,6 +117,7 @@ try{
   await runEraTrainerChecks(run,base);
   await runLearningBackBrowserTests(run,base);
   await runResultReviewChecks(run,base);
+  await runQuickPracticeChecks(run,base);
   await runNavigationBrowserChecks(run,base);
   await run('A returning beginner can reveal the rule without guessing or being primed with their earlier error',async(page,context)=>{
     const state = freshState();

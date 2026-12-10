@@ -10,3 +10,28 @@
 .sprites-paused .scene-spark,.sprites-paused .memory-stars,.sprites-paused .battle-result-stamp{animation:none}
 .cast-types{display:flex;justify-content:center;flex-wrap:wrap;gap:3px;max-width:125px;min-height:21px}.cast-types .type-badge{white-space:nowrap}.lesson-card-cast .cast-types{max-width:82px;min-height:39px}.lesson-card-cast .cast-member:before{bottom:59px}.hero-copy p{color:#817353}.hero-note{color:#8f805e}.buddy-choice>span{color:#83714f}.route-sign small,.scene-caption{font-family:Segoe UI,system-ui,sans-serif;font-weight:650;letter-spacing:1.2px}
 @keyframes trainer-hop{0%,100%{translate:0 0}40%{translate:0 -12px}70%{translate:0 -3px}}.battle-success .attacker .pokemon-sprite{animation:trainer-hop .5s ease-out}.sprites-paused .pokemon-sprite{animation:none!important}@media(prefers-reduced-motion:reduce){.pokemon-sprite{animation:none!important}}
+
+.quick-home h1 {
+  margin: 0 0 10px;
+  color: #344f49;
+  font-size: clamp(1.9rem, 3.3vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -.04em;
+}
+.quick-home h1 em { color: #af4937; font-style: normal; }
+.quick-home .hero-copy > p, .quick-arena p { font-size: 14px; color: #64563e; }
+.quick-home-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.quick-practice-button { background: #aa4938; border-color: #963e2e; min-height: 44px; font-size: 14px; }
+.quick-practice-button:hover { background: #8e3b2c; }
+.quick-home-actions .quick-practice-button { margin: 0; }
+.quick-home-actions .secondary { min-height: 44px; color: #425d42; }
+.quick-arena h2 { color: #5a4734; font-size: 20px; }
+.quick-arena .quick-practice-button { margin-inline-start: auto; flex-shrink: 0; }
+@media (max-width: 600px) {
+  .quick-arena { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .quick-arena .quick-practice-button { grid-column: 1 / -1; width: 100%; }
+}
+@media (max-width: 460px) {
+  .quick-home-actions { display: grid; margin-top: 12px; }
+  .quick-home h1 { font-size: 1.75rem; }
+}

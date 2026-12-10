@@ -15,6 +15,7 @@ import './moves.test.js';
 import './reset.test.js';
 import './sound.test.js';
 import './study.test.js';
+import './quick-practice.test.js';
 import './learning.test.js';
 import './battles.test.js';
 import './pages.test.js';

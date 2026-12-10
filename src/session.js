@@ -5,13 +5,54 @@ import {studiedMatchups, recordChallenge, passLessonSet, CHALLENGE_SIZE} from '.
 import {chapterSets, dualApplicationSets} from './curriculum.js';
 import {BATTLE_SETS} from './battle-data.js';
 import {byId, pokemonTypes} from './pokemon.js';
+import {nextQuickQuestion, QUICK_HISTORY_SIZE} from './quick-practice.js';
 
 export const SESSION_KEY = 'type-dojo-session-v1';
 export const READING_KEY = 'type-dojo-reading-v1';
-const modes = ['lesson','attack','defense','immunity','dual','review','challenge','focus','moves','daily'];
+const modes = ['lesson','attack','defense','immunity','dual','review','challenge','focus','moves','daily','quick'];
 
 export function makeSession(mode, era, questions, lesson = null, focusType = null, dailyDay = null) {
   return {dailyDay, mode, era, questions, lesson, focusType, index:0, reviewIndex:null, retry:null, answers:[], hint:false, answered:false, finalized:false};
+}
+
+export function makeQuickSession(era, bucket) {
+  const session = makeSession('quick', era, [nextQuickQuestion(era, bucket)]);
+  session.quickPast = {answered:0, correct:0};
+  return session;
+}
+
+export function quickTotals(session) {
+  return {
+    answered:session.quickPast.answered + session.answers.length,
+    correct:session.quickPast.correct + session.answers.filter(answer => answer.correct).length
+  };
+}
+
+export function advanceQuickSession(session, bucket) {
+  if (session.mode !== 'quick' || session.finalized || !session.answered) return;
+  const question = nextQuickQuestion(session.era, bucket, session.questions, session.answers);
+  // Only recent turns are needed to space repeats. Keep a lifetime count for this run.
+  if (session.answers.length > QUICK_HISTORY_SIZE) {
+    session.questions.shift();
+    session.quickPast.answered++;
+    session.quickPast.correct += Number(session.answers.shift().correct);
+  }
+  session.questions.push(question);
+  session.index = session.answers.length;
+  session.answered = false;
+  session.hint = false;
+  delete session.revealed;
+}
+
+export function finishQuickSession(session) {
+  if (session.mode !== 'quick' || session.finalized || !session.answers.length) return false;
+  session.questions.length = session.answers.length;
+  session.index = session.answers.length;
+  session.answered = false;
+  session.hint = false;
+  delete session.revealed;
+  session.finalized = true;
+  return true;
 }
 
 export function questionsForLessonSet(lessonId, era, {lessonSet, dualSet} = {}) {
@@ -42,7 +83,7 @@ export function resumeStudySession(session, bucket) {
 }
 
 export function makeMissedRetake(round) {
-  if (!round?.finalized || round.index !== round.questions.length || round.reviewIndex != null) return null;
+  if (!round?.finalized || round.mode === 'quick' || round.index !== round.questions.length || round.reviewIndex != null) return null;
   const questions = round.questions.filter((_, index) => !round.answers[index].correct);
   if (!questions.length) return null;
   const mode = ['defense','moves'].includes(round.mode) ? round.mode : 'attack';
@@ -54,7 +95,7 @@ export function makeMissedRetake(round) {
 
 export function canRetry(session) {
   return !!session?.answered && session.answers[session.index]?.correct === false &&
-    !['daily','challenge'].includes(session.mode);
+    !['daily','challenge','quick'].includes(session.mode);
 }
 
 export function makeDailySession(era, now = Date.now()) {
@@ -75,7 +116,7 @@ export function stepLessonReview(session, direction) {
 
 // Completion belongs to the final answer, not to the results-screen button.
 export function finalizeSession(session, bucket, now = Date.now()) {
-  if (session.finalized || session.answers.length !== session.questions.length) return false;
+  if (session.mode === 'quick' || session.finalized || session.answers.length !== session.questions.length) return false;
   const correct = session.answers.filter(a => a.correct && !a.assisted).length;
   if (session.mode === 'daily') {bucket.daily ||= {}; if(!Object.hasOwn(bucket.daily,session.dailyDay))bucket.daily[session.dailyDay]=correct;}
   if (session.mode === 'challenge') recordChallenge(bucket, correct, now);
@@ -111,7 +152,7 @@ function readRound(value) {
     if (new Set(moves.map(m => m.moveId)).size !== moves.length || !moves.some(m => m.type === q.a && m.value === best)) throw new Error('Invalid battle options.');
     return {...clean, value:best, moves, pokemonId:set.pokemonId, targetId:target.id, game:set.game};
   });
-  if (new Set(questions.map(q => mode === 'moves' ? `${q.pokemonId}:${q.targetId}` : q.key)).size !== questions.length) throw new Error('Repeated question.');
+  if (mode !== 'quick' && new Set(questions.map(q => mode === 'moves' ? `${q.pokemonId}:${q.targetId}` : q.key)).size !== questions.length) throw new Error('Repeated question.');
   if (lesson) {
     const expected = questionsForLessonSet(lesson.id, era, value);
     if (!expected || expected.length !== questions.length || questions.some(q => !expected.some(e => e.key === q.key))) throw new Error('Invalid lesson.');
@@ -140,8 +181,18 @@ function readRound(value) {
     if (!(q.ds.length === 2 ? [0,.25,.5,1,2,4] : [0,.5,1,2]).includes(a.value)) throw new Error('Invalid multiplier.');
     return {value:a.value, correct:a.value === q.value, assisted:a.assisted};
   });
-  if (finalized !== (answers.length === questions.length)) throw new Error('Invalid completion state.');
   const session = {...makeSession(mode,era,questions,lesson?.id || null,value.focusType || null,mode==='daily'?value.dailyDay:null), index, reviewIndex, answered, hint, finalized, answers};
+  if (mode === 'quick') {
+    const past = value.quickPast;
+    if (questions.length > QUICK_HISTORY_SIZE + 1 || questions.some(q => q.ds.length !== 1) ||
+        index !== (finalized ? questions.length : questions.length - 1) ||
+        (finalized && (hint || answered)) || !Number.isSafeInteger(past?.answered) ||
+        past.answered < 0 || !Number.isSafeInteger(past.answered + answers.length) ||
+        !Number.isSafeInteger(past.correct) || past.correct < 0 || past.correct > past.answered) {
+      throw new Error('Invalid Quick Practice session.');
+    }
+    session.quickPast = {answered:past.answered, correct:past.correct};
+  } else if (finalized !== (answers.length === questions.length)) throw new Error('Invalid completion state.');
   if (value.lessonSet !== undefined) session.lessonSet = value.lessonSet;
   if (value.dualSet !== undefined) session.dualSet = value.dualSet;
   if (hint && value.revealed === true) session.revealed = true;

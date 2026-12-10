@@ -5,7 +5,8 @@ import {chapterSets} from '../src/curriculum.js';
 import {BATTLE_SETS} from '../src/battle-data.js';
 import {buildMoveSession} from '../src/battles.js';
 import {buildSession, buildStudySession, freshState, lessonQuestions, recordAnswer, validateState} from '../src/progress.js';
-import {makeDailySession, makeMissedRetake, makeSession, restoreSession} from '../src/session.js';
+import {advanceQuickSession, finishQuickSession, makeDailySession, makeMissedRetake, makeQuickSession, makeSession, quickTotals, restoreSession} from '../src/session.js';
+import {decodeTrainingCode, encodeTrainingCode} from '../src/training-code.js';
 import {updateEraTrainer} from '../src/era-trainer-view.js';
 import {captureTrainingSnapshot, restoreTrainingSnapshot} from '../src/training-snapshot.js';
 
@@ -60,7 +61,7 @@ function assertTransfer(source) {
   return restored;
 }
 
-test('All ten quiz modes in all three eras transfer at every cursor, feedback, retry, and results screen', () => {
+test('All ten fixed-length quiz modes in all three eras transfer at every cursor, feedback, retry, and results screen', () => {
   for (const era of ['1','2','6']) {
     const state = freshState();
     state.era = era;
@@ -91,6 +92,56 @@ test('All ten quiz modes in all three eras transfer at every cursor, feedback, r
       assert.equal(assertTransfer({...source, session:retake}).lessonId, session.lesson);
     }
   }
+});
+
+test('Full training codes resume Quick Practice during play, after a miss, and after finishing a long run', async () => {
+  for (const era of ['1','2','6']) {
+    const state = freshState();
+    state.era = era;
+    const bucket = state.eras[era];
+    let session = makeQuickSession(era, bucket);
+    const transfer = async () => {
+      const snapshot = captureTrainingSnapshot({state, session, view:'practice'});
+      const code = await encodeTrainingCode(snapshot);
+      const restored = restoreTrainingSnapshot(await decodeTrainingCode(code));
+      assert.deepEqual(restored.session, session);
+      assert.deepEqual(restored.state.eras[era].records, bucket.records);
+      session = restored.session;
+    };
+    await transfer();
+    let correct = 0;
+    for (let i = 0; i < 40; i++) {
+      const q = session.questions[session.index];
+      const missed = i % 4 === 0;
+      session.hint = i % 6 === 0;
+      if (session.hint) {
+        session.revealed = true;
+        await transfer();
+      }
+      const value = missed ? (q.value === 1 ? 0 : 1) : q.value;
+      recordAnswer(bucket, q.key, !missed, session.hint, oldDay+i, {selected:value});
+      session.answers.push({value, correct:!missed, assisted:session.hint});
+      session.answered = true;
+      correct += Number(!missed);
+      if (missed) await transfer();
+      advanceQuickSession(session, bucket);
+      assert.deepEqual(quickTotals(session), {answered:i+1, correct});
+    }
+    await transfer();
+    assert.ok(finishQuickSession(session));
+    await transfer();
+    assert.deepEqual(quickTotals(session), {answered:40, correct:30});
+    assert.equal(makeMissedRetake(session),null);
+  }
+});
+
+test('Invalid Quick Practice totals or a missing current question are rejected on restore', () => {
+  const session = makeQuickSession('6', freshState().eras['6']);
+  for (const quickPast of [null, {answered:-1, correct:0}, {answered:3, correct:4}, {answered:0.5, correct:0}]) {
+    assert.throws(() => restoreSession({...session, quickPast}), /Invalid Quick Practice/);
+  }
+  assert.throws(() => restoreSession({...session, questions:[...session.questions,...session.questions]}), /Invalid Quick Practice/);
+  assert.equal(finishQuickSession(session), false);
 });
 
 test('Full transfers carry exact tricky-data inputs across every era and leave the source detached', () => {

@@ -2,6 +2,7 @@ import {encodeCheckpoint, decodeCheckpoint} from './checkpoint.js';
 import {encodeTrainingCode, decodeTrainingCode, isTrainingCode} from './training-code.js';
 import {restoreTrainingSnapshot} from './training-snapshot.js';
 import {ERAS, LESSONS} from './data.js';
+import {quickTotals} from './session.js';
 
 function destination({state, lessonId, session, view, eraTrainer}) {
   const era = ERAS[state.era].short;
@@ -14,6 +15,7 @@ function destination({state, lessonId, session, view, eraTrainer}) {
   if (screens[view]) return `${era} · ${screens[view]}`;
   const lesson = LESSONS.find(item => item.id === lessonId);
   if (session) {
+    if (session.mode === 'quick') return `${era} · Quick Practice · ${quickTotals(session).answered} answered${session.finalized ? ' · Results' : ''}`;
     const title = session.originalRound ? 'Missed-question retake' : lesson?.title ?? (session.mode === 'focus' ? 'Tricky types' : 'Practice');
     const cursor = session.reviewIndex ?? session.index;
     const position = cursor === session.questions.length ? 'Results' : `Question ${cursor + 1} of ${session.questions.length}`;

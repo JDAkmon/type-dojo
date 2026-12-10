@@ -1,6 +1,7 @@
 import {dayKey,dailyShare,evolutionStage,evolvedBuddy,EVOLUTIONS} from './journey.js';
 import {loadProgress,saveProgress,saveCheckpoint,recoveryFiles,ERA_TRAINER_KEY} from './storage.js';
-import {SESSION_KEY,READING_KEY,makeSession,makeDailySession,makeMissedRetake,restoreSession,resumeStudySession,finalizeSession,stepLessonReview,canRetry} from './session.js';
+import {SESSION_KEY,READING_KEY,makeSession,makeDailySession,makeMissedRetake,restoreSession,resumeStudySession,finalizeSession,stepLessonReview,canRetry,
+  makeQuickSession,advanceQuickSession,finishQuickSession,quickTotals} from './session.js';
 import {captureCheckpoint,prepareCheckpoint} from './course-checkpoint.js';
 import {showCheckpointDialog} from './checkpoint-dialog.js';
 import {captureTrainingSnapshot} from './training-snapshot.js';
@@ -156,7 +157,18 @@ function trainerPanel(s) { return `<div class="sidebar-bottom"><div class="train
 function shell(content){const s=stats(bucket(),state.era);return `<aside class="sidebar"><a class="brand" href="#home" data-nav="home"><span class="brand-mark"><span></span></span><span>type<span class="brand-light">dojo</span><small>POKÉMON TRAINER HQ</small></span></a><div class="nav-label">YOUR TRAINING SPACE</div><nav aria-label="Main navigation">${[['home','home','Overview'],['learn','book','Ground Zero'],['practice','swords','Practice arena'],['library','grid','Type library'],['chart','target','Matchup chart'],['progress','chart','My progress']].map(([id,i,label])=>`<a href="#${id}" data-nav="${id}" class="nav-item ${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${icon(i)}<span>${label}</span>${id==='practice'&&s.due?`<span class="nav-count">${s.due}</span>`:''}</a>`).join('')}</nav>${trainerPanel(s)}</aside><div class="workspace"><header class="topbar"><span class="breadcrumb">Your dojo <span>/</span> ${pageTitles[view]}</span><div class="topbar-right"><label class="era-label" for="era">GAME RULES</label>${gameRulesControl()}${soundControl()}<button class="motion-control" data-action="motion" aria-label="${animationEnabled()?'Pause sprite animation':'Play sprite animation'}" title="${motionPreference.matches?'Animations follow your reduced-motion setting':animationEnabled()?'Pause sprite animation':'Play sprite animation'}" ${motionPreference.matches?'disabled':''}>${icon(animationEnabled()?'sun':'moon')}</button><button id="checkpoint" class="save-menu-button" type="button" data-action="checkpoint" aria-haspopup="dialog">Checkpoint</button><button id="save-menu" class="save-menu-button" type="button" data-action="save-menu" aria-haspopup="dialog">Save</button><span class="mini-avatar buddy-avatar">${sprite(buddy(),'','')}</span></div></header><main id="main" tabindex="-1">${recoveryNotice()}${!storageOK?'<div class="notice">Progress storage is unavailable or an old save could not be read. You can use Export backup in My progress to keep this session.</div>':''}${content}<footer><span>An unofficial Pokémon learning adventure. Sprites via PokéAPI. <a href="./guides/index.html">Learning guides</a> · <a href="./about.html" target="_blank" rel="noopener">About &amp; contact</a> · <a href="./privacy.html" target="_blank" rel="noopener">Privacy</a></span><span>${ERAS[state.era].short} · Main-series type rules <button class="text-button" data-action="sources">Sources & scope ${icon('info')}</button></span></footer></main></div>`;}
 function heading(kicker,title,description,extra=''){return `<div class="page-heading"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${typeText(description)}</p></div>${extra}</div>`;}
 function modeCard(id,symbol,title,description,tag=''){const partner=({attack:25,defense:143,immunity:94,dual:149,review:63,challenge:448})[id];return `<button class="mode-card" data-mode="${id}"><span class="mode-pokemon ${id}">${sprite(partner,'','')}</span><span class="mode-copy"><b>${title}</b><span>${description}</span></span>${tag?`<span class="pill">${tag}</span>`:icon('arrow')}</button>`;}
-function home(){const s=stats(bucket(),state.era),course=courseStatus(bucket(),state.era),available=course.available,next=course.next,percent=Math.round(s.mastered/s.total*100);return `${heading('SMALL STEPS. SUPER EFFECTIVE RESULTS.',s.attempted?'Welcome back, trainer.':'Your adventure starts here.','Learn the matchups. Find your rhythm. Become the trainer you want to be.',`<span class="soft-pill">${icon('sun')} Your pace. Your journey.</span>`)}<section class="hero pokemon-hero"><div class="hero-copy"><span class="pill hero-tag">${icon('spark')} FROM ZERO TO TYPE HERO</span><h2>Your Pokémon journey.<br>Your <em>type advantage.</em></h2><p>Meet your study buddy, step into the tall grass, and learn the matchups that turn a new trainer into a Pokémon pro.</p><button class="primary" data-action="continue">${course.graduated?'Meet your Type Hero challenge':bucket().lessons.length?'Continue your journey':'Start from Ground Zero'}${icon('arrow')}</button><span class="hero-note">${icon('clock')} Small lessons. Real Pokémon. Big “aha” moments.</span>${buddyPicker()}${evolutionCard()}<div class="journey-controls"><button class="text-button" data-action="restart-journey">${icon('restart')} Restart journey</button>${resetBackup?'<button class="text-button" data-action="undo-reset">Undo last reset</button>':''}<span>${ERAS[state.era].short} · Saved on this device</span></div></div>${artwork()}</section><section class="reading-callout"><h2>Learning guides</h2><p>Build a practice routine, make a memory hook, or look up a game rule.</p>${learningGuideLinks(true)}</section>${dailyCard()}<section class="metrics" aria-label="Training statistics">${metric('Matchups mastered',`${s.mastered}<span> / ${s.total}</span>`,'3 unaided answers + later recall','target')}${metric('Practice accuracy',s.attempted?`${s.accuracy}<span>%</span>`:'—',s.attempted?`${s.attempted} questions answered`:'Your first answer starts this','bolt')}${metric('Ready for review',s.due,'Missed or due for a refresh','clock')}${metric('Training days',bucket().days.length,'Every little session counts','leaf')}</section>${course.graduated?graduationCard():''}${studyGuide()}<div class="section-heading"><div><h2>Find your next aha moment</h2><p>A starting point for every kind of trainer.</p></div><button class="text-button" data-nav="practice">Explore the arena ${icon('arrow')}</button></div><div class="training-cards"><button class="training-card starter" data-nav="learn"><div class="card-top"><span class="mode-icon">${icon('leaf')}</span><span class="pill">BEGINNER FRIENDLY</span></div><div class="card-pokemon-scene starter-scene">${sprite(1,'','')}${sprite(4,'','')}${sprite(7,'','')}</div><h3>Ground Zero</h3><p>Never learned the types? Start with three familiar faces and build from there.</p><div class="card-bottom"><span>${course.completed.length} / ${available.length} lessons complete</span>${icon('arrow')}</div></button><button class="training-card" data-mode="attack"><div class="card-top"><span class="mode-icon pink">${icon('swords')}</span><span class="pill">BUILD YOUR INSTINCTS</span></div><div class="card-pokemon-scene battle-card-scene">${sprite(25,'','')}<span>VS</span>${sprite(130,'','')}</div><h3>Matchup practice</h3><p>Call the damage. Get a memory hook. Make the tricky matchups feel familiar.</p><div class="card-bottom"><span>10 questions · No time pressure</span>${icon('arrow')}</div></button><button class="training-card" data-mode="review"><div class="card-top"><span class="mode-icon gold">${icon('clock')}</span><span class="pill">MADE FOR YOU</span></div><div class="card-pokemon-scene review-scene">${sprite(63,'','')}<span class="memory-stars">✦ &nbsp; ✧</span></div><h3>Refresh & remember</h3><p>Turn “I always forget that one” into “I’ve got this.” Revisit what needs a little love.</p><div class="card-bottom"><span>${s.due?s.due+' matchups ready':'Your review queue starts as you practice'}</span>${icon('arrow')}</div></button></div><div class="home-bottom"><section class="memory-card"><span class="eyebrow">${icon('spark')} MAKE IT STICK</span><div class="memory-sprite-duel">${sprite(7,'','')}<span class="water-splash">${icon('drop')}${icon('arrow')}</span>${sprite(4,'','')}</div><div class="memory-inner"><div>${badge('Water')}${icon('arrow')}${badge('Fire')}</div><blockquote>${typeText('“Water puts out fire.”')}</blockquote><p>${typeText('That’s why a Water-type move is super effective against a Fire-type Pokémon. A simple picture beats a wall of numbers.')}</p></div><button class="text-button" data-nav="library">Explore memory hooks ${icon('arrow')}</button></section><section class="journey-card"><div class="section-heading"><h3>Your path to type hero</h3><span class="purple-text">${percent}% mastered</span></div><div class="progress-track"><span style="width:${percent}%"></span></div><div class="journey-step"><span class="step-number">1</span><div><b>Build your foundation</b><small>${course.graduated?'All Ground Zero chapters complete':'Next up: '+next.title}</small></div>${icon('chevron')}</div><div class="journey-step"><span class="step-number muted-step">2</span><div><b>Make it second nature</b><small>Practice every advantage, resistance & immunity</small></div></div><div class="journey-step"><span class="step-number muted-step">3</span><div><b>Think like a type hero</b><small>Master dual types & take the final challenge</small></div></div></section></div>`;}
+function quickPracticeButton() {
+  return `<button class="primary quick-practice-button" data-action="quick-practice">${icon('bolt')} Quick Practice ${icon('arrow')}</button>`;
+}
+function home(){const s=stats(bucket(),state.era),course=courseStatus(bucket(),state.era),available=course.available,next=course.next,percent=Math.round(s.mastered/s.total*100);
+  return `<section class="hero pokemon-hero quick-home" aria-labelledby="home-title">
+    <div class="hero-copy">
+      <h1 id="home-title">Pokémon type <em>practice</em></h1>
+      <p>Pick the damage multiplier. Get it right and the next matchup appears. Miss one and you’ll see why, then try it again later.</p>
+      <div class="quick-home-actions">${quickPracticeButton()}
+        <button class="secondary" data-action="continue">${icon('book')} ${course.graduated?'Meet your Type Hero challenge':bucket().lessons.length?'Continue Ground Zero':'Start from Ground Zero'}</button>
+      </div>
+      ${buddyPicker()}${evolutionCard()}<div class="journey-controls"><button class="text-button" data-action="restart-journey">${icon('restart')} Restart journey</button>${resetBackup?'<button class="text-button" data-action="undo-reset">Undo last reset</button>':''}<span>${ERAS[state.era].short} · Saved on this device</span></div></div>${artwork()}</section><section class="reading-callout"><h2>Learning guides</h2><p>Build a practice routine, make a memory hook, or look up a game rule.</p>${learningGuideLinks(true)}</section>${dailyCard()}<section class="metrics" aria-label="Training statistics">${metric('Matchups mastered',`${s.mastered}<span> / ${s.total}</span>`,'3 unaided answers + later recall','target')}${metric('Practice accuracy',s.attempted?`${s.accuracy}<span>%</span>`:'—',s.attempted?`${s.attempted} questions answered`:'Your first answer starts this','bolt')}${metric('Ready for review',s.due,'Missed or due for a refresh','clock')}${metric('Training days',bucket().days.length,'Every little session counts','leaf')}</section>${course.graduated?graduationCard():''}${studyGuide()}<div class="section-heading"><div><h2>Find your next aha moment</h2><p>A starting point for every kind of trainer.</p></div><button class="text-button" data-nav="practice">Explore the arena ${icon('arrow')}</button></div><div class="training-cards"><button class="training-card starter" data-nav="learn"><div class="card-top"><span class="mode-icon">${icon('leaf')}</span><span class="pill">BEGINNER FRIENDLY</span></div><div class="card-pokemon-scene starter-scene">${sprite(1,'','')}${sprite(4,'','')}${sprite(7,'','')}</div><h3>Ground Zero</h3><p>Never learned the types? Start with three familiar faces and build from there.</p><div class="card-bottom"><span>${course.completed.length} / ${available.length} lessons complete</span>${icon('arrow')}</div></button><button class="training-card" data-mode="attack"><div class="card-top"><span class="mode-icon pink">${icon('swords')}</span><span class="pill">BUILD YOUR INSTINCTS</span></div><div class="card-pokemon-scene battle-card-scene">${sprite(25,'','')}<span>VS</span>${sprite(130,'','')}</div><h3>Matchup practice</h3><p>Call the damage. Get a memory hook. Make the tricky matchups feel familiar.</p><div class="card-bottom"><span>10 questions · No time pressure</span>${icon('arrow')}</div></button><button class="training-card" data-mode="review"><div class="card-top"><span class="mode-icon gold">${icon('clock')}</span><span class="pill">MADE FOR YOU</span></div><div class="card-pokemon-scene review-scene">${sprite(63,'','')}<span class="memory-stars">✦ &nbsp; ✧</span></div><h3>Refresh & remember</h3><p>Turn “I always forget that one” into “I’ve got this.” Revisit what needs a little love.</p><div class="card-bottom"><span>${s.due?s.due+' matchups ready':'Your review queue starts as you practice'}</span>${icon('arrow')}</div></button></div><div class="home-bottom"><section class="memory-card"><span class="eyebrow">${icon('spark')} MAKE IT STICK</span><div class="memory-sprite-duel">${sprite(7,'','')}<span class="water-splash">${icon('drop')}${icon('arrow')}</span>${sprite(4,'','')}</div><div class="memory-inner"><div>${badge('Water')}${icon('arrow')}${badge('Fire')}</div><blockquote>${typeText('“Water puts out fire.”')}</blockquote><p>${typeText('That’s why a Water-type move is super effective against a Fire-type Pokémon. A simple picture beats a wall of numbers.')}</p></div><button class="text-button" data-nav="library">Explore memory hooks ${icon('arrow')}</button></section><section class="journey-card"><div class="section-heading"><h3>Your path to type hero</h3><span class="purple-text">${percent}% mastered</span></div><div class="progress-track"><span style="width:${percent}%"></span></div><div class="journey-step"><span class="step-number">1</span><div><b>Build your foundation</b><small>${course.graduated?'All Ground Zero chapters complete':'Next up: '+next.title}</small></div>${icon('chevron')}</div><div class="journey-step"><span class="step-number muted-step">2</span><div><b>Make it second nature</b><small>Practice every advantage, resistance & immunity</small></div></div><div class="journey-step"><span class="step-number muted-step">3</span><div><b>Think like a type hero</b><small>Master dual types & take the final challenge</small></div></div></section></div>`;}
 
 function learningGuideLinks(includeIndex = false) {
   return `<nav class="study-guide-links" aria-label="Learning guides">
@@ -290,7 +302,12 @@ function learn() {
       </section>`;
   }
 return `${heading('YOUR FIRST STEP TO CONFIDENT BATTLES','Ground Zero','Learn every attacking type against every single defending type, a few questions at a time. Finish by putting two defending types together.')}${learningGuideLinks()}<div class="notice">${icon('info')} Using ${ERAS[state.era].name}: ${typeText(ERAS[state.era].description)}</div>${courseChapterCards()}`;}
-function practice(){if(session?.reviewIndex!=null)return lessonReviewView();if(session)return sessionView(); const s=stats(bucket(),state.era);return `${heading('A LITTLE PRACTICE. A LOT OF CONFIDENCE.','The practice arena','Choose your focus. Every answer comes with an explanation, and every mistake helps shape your next practice.')}<div class="practice-banner">${sprite(6,'banner-pokemon','')}<div><h3>Your next battle is with yourself.</h3><p>No timers. No lost lives. Just one better instinct at a time.</p></div><span class="pill">${ERAS[state.era].short} RULES</span></div>${dailyCard()}<div class="mode-grid">${modeCard('moves','bolt','Pick the move','Choose a verified move with the best type advantage.','8 BATTLES')}${modeCard('attack','swords','Attack matchups','You use a move. Predict the damage.','10 QUESTIONS')}${modeCard('defense','shield','Defend your Pokémon','Recognize incoming weaknesses and resistances.','10 QUESTIONS')}${modeCard('immunity','ghost','Immunity detective','Spot the attacks that fail—and the lookalikes that land.','MIXED MATCHUPS')}${modeCard('dual','grid','Double-type thinking','Multiply two types: 4×, ¼×, and everything between.','LEVEL UP')}${modeCard('review','clock','Your personal review','Revisit missed answers and matchups due for review.',`${s.due} READY`)}${modeCard('challenge','trophy','Type hero challenge','20 mixed questions. No hints. Earn your badge with 16 correct.','FINAL BOSS')}</div><div class="notice">${icon('info')} Practice covers all ${s.total} single-type matchups, including neutral results. New and missed matchups receive extra attention. Mastery needs three unaided correct answers and a recall after at least 12 hours.</div>`;}
+function practice(){if(session?.reviewIndex!=null)return lessonReviewView();if(session)return sessionView(); const s=stats(bucket(),state.era);return `<div class="page-heading"><h1>The practice arena</h1></div>
+    <section class="practice-banner quick-arena" aria-labelledby="quick-arena-title">
+      ${sprite(6,'banner-pokemon','')}<div><h2 id="quick-arena-title">Endless matchups</h2>
+        <p>Guess the damage. Stop whenever you like.</p></div>
+      ${quickPracticeButton()}
+    </section>${dailyCard()}<div class="mode-grid">${modeCard('moves','bolt','Pick the move','Choose a verified move with the best type advantage.','8 BATTLES')}${modeCard('attack','swords','Attack matchups','You use a move. Predict the damage.','10 QUESTIONS')}${modeCard('defense','shield','Defend your Pokémon','Recognize incoming weaknesses and resistances.','10 QUESTIONS')}${modeCard('immunity','ghost','Immunity detective','Spot the attacks that fail—and the lookalikes that land.','MIXED MATCHUPS')}${modeCard('dual','grid','Double-type thinking','Multiply two types: 4×, ¼×, and everything between.','LEVEL UP')}${modeCard('review','clock','Your personal review','Revisit missed answers and matchups due for review.',`${s.due} READY`)}${modeCard('challenge','trophy','Type hero challenge','20 mixed questions. No hints. Earn your badge with 16 correct.','FINAL BOSS')}</div><div class="notice">${icon('info')} Practice covers all ${s.total} single-type matchups, including neutral results. New and missed matchups receive extra attention. Mastery needs three unaided correct answers and a recall after at least 12 hours.</div>`;}
 
 function questionHint(question, era) {
   const {a, ds} = question;
@@ -361,7 +378,9 @@ function startSession(mode,lesson=null,custom=null,focusType=null,courseSet={}) 
   syncProgress();
   const era = state.era;
   let nextSession;
-  if (mode === 'daily') {
+  if (mode === 'quick') {
+    nextSession = makeQuickSession(era, bucket());
+  } else if (mode === 'daily') {
     nextSession = makeDailySession(era);
   } else {
     let questions = custom;
@@ -396,11 +415,15 @@ function startSession(mode,lesson=null,custom=null,focusType=null,courseSet={}) 
   renderQuizStep();
 }
 
-function revealQuizContent(area, fallback = area) {
-  if (!area) return;
+function quizTopInset() {
   const sidebar = document.querySelector('.sidebar');
   const stickyHeader = sidebar && getComputedStyle(sidebar).position === 'sticky';
-  const topInset = (stickyHeader ? sidebar.offsetHeight : 0) + 12;
+  return (stickyHeader ? sidebar.offsetHeight : 0) + 12;
+}
+
+function revealQuizContent(area, fallback = area) {
+  if (!area) return;
+  const topInset = quizTopInset();
   const bottomInset = window.innerHeight - 12;
   let bounds = area.getBoundingClientRect();
   if (bounds.height > bottomInset - topInset) bounds = fallback.getBoundingClientRect();
@@ -409,6 +432,14 @@ function revealQuizContent(area, fallback = area) {
 }
 
 function renderQuizStep() {
+  if (session.mode === 'quick' && !session.finalized && !session.answered) {
+    render('.quick-bout h1');
+    const area = document.querySelector('.quick-play-area');
+    if (window.innerWidth <= 680) {
+      window.scrollBy({top:area.getBoundingClientRect().top - quizTopInset(), behavior:'instant'});
+    } else revealQuizContent(area, area.querySelector('.answer-options'));
+    return;
+  }
   if (session.retry?.choice === null) {
     const selector = '.retry-choices button';
     render(selector);
@@ -563,6 +594,7 @@ function resultView(round) {
 }
 
 function sessionView(){const x=session;
+if (x.mode === 'quick') return x.finalized ? quickResultView() : quickPracticeView();
 if (x.index >= x.questions.length) return resultView(x);
 if (x.mode === 'moves') return moveBattleView();
 const q = x.questions[x.index], move = moveExample(q.a, state.era);
@@ -583,6 +615,50 @@ return `${questionHeader(label)}<section class="battle-panel">
 }
 
 const correctStamp = '<span class="battle-result-stamp">Nice call!</span>';
+
+function quickResultView() {
+  const {answered, correct} = quickTotals(session);
+  return `<section class="result-panel quick-results"><div class="result-pokemon">${sprite(buddy(),'','')}</div>
+    <h2>Quick Practice complete</h2><p><b>${correct} of ${answered} correct</b> · ${ERAS[session.era].short}</p>
+    <div class="result-actions"><button class="primary" data-action="quick-practice">Keep practicing ${icon('arrow')}</button>
+      <button class="secondary" data-nav="progress">See my progress</button></div></section>`;
+}
+
+function quickPracticeView() {
+  const q = session.questions[session.index];
+  const move = moveExample(q.a, session.era);
+  const attacker = byId(move?.pokemonId) ?? representative(q.a, session.era);
+  const defender = pokemonForTypes(q.ds, session.era);
+  const replay = session.questions.slice(0,session.index).some((prev,i) =>
+    prev.key === q.key && (!session.answers[i].correct || session.answers[i].assisted));
+  const last = session.answers[session.index-1];
+  return `<section class="battle-panel quick-bout">
+    <div class="quick-play-area"><header class="quick-session-bar"><b>${icon('bolt')} Quick Practice</b>
+      <span data-quick-count>${quickTotals(session).answered} answered</span>
+      <button type="button" class="text-button" data-action="quick-finish">Finish</button></header>
+    <div class="quick-field"><p class="quick-rules">${ERAS[session.era].short} · Type chart only</p>
+      <h1${last?.correct && !session.answered ? ' aria-describedby="quick-last-answer"' : ''}>How effective is ${typeText(q.a)} against ${typeText(q.ds[0])}?</h1>
+      <div class="quick-duel"><div>${battleActor([q.a],attacker,true)}<strong>${esc(move?.move ?? q.a+' chart example')}</strong></div>
+        <span class="quick-arrow">${icon('arrow')}</span>
+        <div>${battleActor(q.ds,defender)}<strong>Defender</strong></div></div></div>
+    <div class="question-turn">${questionTurn(q)}</div></div>
+    ${!session.answered && replay ? '<p class="quick-recall">You saw this one earlier. Try it from memory.</p>' : ''}
+    </section>`;
+}
+
+function quickQuestionTurn(q) {
+  if (session.answered) {
+    const choice = session.answers[session.index].value;
+    return `<div class="quiz-response answer-correction">${questionFeedback(q,choice,false)}
+      ${quizActions('', 'Next matchup')}</div>`;
+  }
+  const last = session.answers[session.index-1];
+  const prev = session.questions[session.index-1];
+  const previous = last?.correct ? `<div class="quick-last-correct"><b id="quick-last-answer">${icon('check')} Last answer correct · ${prev.a} → ${prev.ds[0]} · ${multiplier(prev.value)}${last.assisted?' · Hint used':''}</b>
+      ${memoryFeedback(prev,prev.a,true)}${eraNote(matchupHistory(prev,session.era,last.value))}</div>` : '';
+  return `${multiplierOptions(q)}${previous}<div class="quiz-response">${session.hint ? questionHint(q,session.era) :
+    `<button class="text-button hint-button" data-action="hint">${icon('spark')} Give me a clue</button>`}</div>`;
+}
 
 function questionHeader(label) {
   const action = session.originalRound ? 'original-results' : 'exit';
@@ -649,6 +725,7 @@ function questionRules(q) {
 }
 
 function questionTurn(q) {
+  if (session.mode === 'quick') return quickQuestionTurn(q);
   const x = session, moves = x.mode === 'moves';
   const previous = x.mode === 'lesson' && x.index > 0 ? previousQuestionButton() : '';
   const next = x.index+1 === x.questions.length ? 'See your results' : moves ? 'Next battle' : 'Next matchup';
@@ -1001,6 +1078,15 @@ if(action==='undo-reset')undoReset();
 if(action==='motion'){settings.motion=!settings.motion;saveSettings();render('[data-action="motion"]');toast(animationEnabled()?'Your Pokémon are ready to move!':'Sprites paused. Take your time, trainer.');}
 if(action==='continue'||action==='graduation'){sounds.play('start');openLesson(courseStatus(bucket(),state.era).next?.id||'graduation');}
 if(action==='lessons')openLesson(null);
+if(action==='quick-practice')startSession('quick');
+if(action==='quick-finish' && session?.mode==='quick' && !session.finalized){
+  if (finishQuickSession(session)) renderQuizStep();
+  else {
+    session = null;
+    render('[data-action="quick-practice"]');
+    revealQuizContent(document.querySelector('[data-action="quick-practice"]'));
+  }
+}
 if(action==='lesson-start'||action==='next-lesson-set')startSession('lesson',LESSONS.find(l=>l.id===lessonId));
 if(action==='repeat-course-set')startSession('lesson',LESSONS.find(l=>l.id===lessonId),null,null,{lessonSet:Number(e.target.closest('[data-repeat-set]').dataset.repeatSet)});
 if(action==='dual-applications'||action==='next-dual-set'){
@@ -1035,7 +1121,17 @@ if(action==='retry' && session?.reviewIndex == null && canRetry(session)){
   session.retry = {choice:null};
   updateQuestionTurn('.retry-choices button');
 }
-if(action==='next'&&session?.answered){session.index++;sounds.play(session.index===session.questions.length?(session.mode==='challenge'&&session.answers.filter(a=>a.correct&&!a.assisted).length>=CHALLENGE_PASS?'badge':'complete'):'tap');session.answered=false;session.hint=false;delete session.revealed;session.retry=null;renderQuizStep();}
+if(action==='next'&&session?.answered){
+  if (session.mode==='quick') {
+    advanceQuickSession(session,bucket());
+    sounds.play('tap');
+  } else {
+    session.index++;
+    sounds.play(session.index===session.questions.length?(session.mode==='challenge'&&session.answers.filter(a=>a.correct&&!a.assisted).length>=CHALLENGE_PASS?'badge':'complete'):'tap');
+    session.answered=false;session.hint=false;delete session.revealed;session.retry=null;
+  }
+  renderQuizStep();
+}
 if (action === 'exit') dialog('Leave this practice session?','<p>Your answers so far are saved. You can start a new session anytime.</p>',[{label:'Keep practicing',value:false},{label:'Leave session',value:true}],ok=>{
   if (!ok) return;
   session = null;
@@ -1099,6 +1195,12 @@ function submit(value) {
 function finishAnswer(answer) {
   session.answers.push(answer);
   session.answered = true;
+  if (session.mode === 'quick') {
+    if (answer.correct) advanceQuickSession(session,bucket());
+    save();
+    renderQuizStep();
+    return;
+  }
   finalizeSession(session,bucket());
   if (!session.originalRound) save();
   updateQuestionTurn('[data-action="next"]',true);
@@ -1121,6 +1223,7 @@ document.addEventListener('keydown',event=>{
   const target = document.activeElement;
   if (target?.closest('input,select,textarea,[contenteditable="true"]')) return;
   const picking = !session.answered || session.retry?.choice === null;
+  if (session.mode === 'quick' && event.repeat) return;
   if (event.key === 'Enter' && !picking) {
     if (target?.closest('a,button,summary,[role="button"],[role="link"]')) return;
     document.querySelector('[data-action="next"]').click();
