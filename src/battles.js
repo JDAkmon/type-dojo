@@ -37,7 +37,7 @@ export function recordMoveChoice(bucket,q,index,now=Date.now()){
     const day=new Date(now).toLocaleDateString('en-CA');if(!bucket.days.includes(day))bucket.days.push(day);
   }else{
     const key=matchupKey(selected.type,q.ds),old=bucket.records[key]||{attempts:0,correct:0,streak:0,due:0,last:0,assisted:0,retained:false,wrongAnswers:{}};
-    bucket.records[key]={...old,moveMisses:(old.moveMisses||0)+1,due:now,last:now,lastMistake:{kind:'move',selected:null,betterType:q.a,at:now}};
+    bucket.records[key]={...old,moveMisses:(old.moveMisses||0)+1,due:now,last:Math.max(now,old.last),lastMistake:{kind:'move',selected:null,betterType:q.a,at:now}};
     bucket.xp+=2;
     const day=new Date(now).toLocaleDateString('en-CA');if(!bucket.days.includes(day))bucket.days.push(day);
   }
@@ -49,12 +49,6 @@ const chartTypes = Object.fromEntries(chartEras.map(era => [era, typesFor(era)])
 
 function comparableEras(attack, defenders) {
   return chartEras.filter(era => [attack, ...defenders].every(type => chartTypes[era].includes(type)));
-}
-
-export function otherChartResults(q, era) {
-  return comparableEras(q.a, q.ds).filter(other => other !== era)
-    .map(other => ({era:other, value:dualEffectiveness(q.a, q.ds, other)}))
-    .filter(result => result.value !== q.value);
 }
 
 function changedRule(attack, defenders, eras, currentEra, choice) {

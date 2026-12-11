@@ -168,7 +168,9 @@ export async function runEraTrainerChecks(run, base) {
       await page.locator('#era').selectOption(era);
       assert.equal(await first.inputValue(),'Fire');
       assert.equal(await second.inputValue(),'Flying');
-      assert.match(await result.innerText(),/Charizard/);
+      assert.equal(await result.locator('span').textContent(),'Charizard · 2 × 2 = 4×');
+      await page.locator('#calc-attack').selectOption('Grass');
+      assert.equal(await result.locator('span').textContent(),'Charizard · ½ × ½ = ¼×');
       await page.getByRole('combobox',{name:'Attacking move',exact:true}).selectOption('Ground');
       await first.selectOption('Electric');
       await second.selectOption('Rock');
@@ -231,6 +233,7 @@ export async function runEraTrainerChecks(run, base) {
     await resumePractice(page,base,'dual',[{a:'Ice',ds:['Fire','Flying']}]);
     await assertCharizardTypes(page);
     await page.locator('[data-answer="1"]').click();
+    assert.match(await page.locator('.feedback.good .calculation').textContent(), /½ × 2 = 1×/);
     const dualNote = await page.locator('.feedback.good .era-note').innerText();
     for (const text of ['Ice','Fire','Flying','2× in Gen I','1× in Gen II–V and Gen VI+']) assert.ok(dualNote.includes(text),dualNote);
     await page.locator('[data-action="next"]').click();

@@ -13,7 +13,7 @@ import path from 'node:path';
 import {readFile, mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
-import {dualEffectiveness,LESSONS} from '../src/data.js';
+import {dualEffectiveness,LESSONS,pairsFor} from '../src/data.js';
 import {chapterSets,dualApplicationSets} from '../src/curriculum.js';
 import {freshState,passLessonSet,recordAnswer,STORAGE_KEY} from '../src/progress.js';
 import {SESSION_KEY} from '../src/session.js';
@@ -367,6 +367,10 @@ try{
     await correctAnswer(page);
     const originalProgress = await saved(page);
     const originalSession = await session(page);
+    const resetKey = 'type-dojo-reset-backup-v1';
+    const undo = {era:'6',scope:'era',bucket:freshState().eras['6']};
+    await page.evaluate(({key,undo})=>localStorage.setItem(key,JSON.stringify(undo)),{key:resetKey,undo});
+    const savedUndo = () => page.evaluate(key=>JSON.parse(localStorage.getItem(key)),resetKey);
     const saveButton = page.getByRole('button',{name:'Save',exact:true});
     const bounds = await saveButton.boundingBox();
     assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 320);
@@ -414,6 +418,7 @@ try{
     await page.getByText('This browser could not save the imported backup.',{exact:false}).waitFor();
     assert.deepEqual(await session(page),originalSession);
     assert.deepEqual(await saved(page),originalProgress);
+    assert.deepEqual(await savedUndo(),undo);
     await page.evaluate(()=>window.allowSave());
 
     await selectBackup();
@@ -421,6 +426,7 @@ try{
     await page.getByRole('heading',{name:'The practice arena'}).waitFor();
     assert.equal(await page.locator('#era').inputValue(),'1');
     assert.deepEqual(await saved(page),backup);
+    assert.equal(await savedUndo(),null);
     assert.equal(await session(page),null);
   });
   await run('Unreadable progress is archived and can be downloaded before replacement',async page=>{
@@ -435,6 +441,27 @@ try{
     assert.equal(await readFile(await (await download).path(),'utf8'),raw);
     await page.reload();await page.locator('[data-action="recover-save"]').waitFor();
   });
+  await run('Mastery reaches 100% only when the last single-type cell is mastered',async page=>{
+    const state = freshState(), bucket = state.eras['6'];
+    const pairs = pairsFor('6');
+    for (const q of pairs) {
+      recordAnswer(bucket,q.key,true,false,1000);
+      recordAnswer(bucket,q.key,true,false,2000);
+      recordAnswer(bucket,q.key,true,false,86400000);
+    }
+    const last = pairs.at(-1).key;
+    const finalRecord = bucket.records[last];
+    delete bucket.records[last];
+    await page.goto(base+'privacy.html');
+    const save = () => page.evaluate(({key,state})=>localStorage.setItem(key,JSON.stringify(state)),{key:STORAGE_KEY,state});
+    await save();
+    await page.goto(base);
+    assert.equal(await page.locator('.journey-card .purple-text').textContent(), '99% mastered');
+    bucket.records[last] = finalRecord;
+    await save();
+    await page.reload();
+    assert.equal(await page.locator('.journey-card .purple-text').textContent(), '100% mastered');
+  });
   await run('A full recovery archive prevents overwriting the original save',async(page,context)=>{
     await context.addInitScript(({key,recovery})=>{
       const original=Storage.prototype.setItem;
@@ -443,6 +470,7 @@ try{
     },{key:STORAGE_KEY,recovery:RECOVERY_KEY});
     await page.goto(base);await page.locator('#era').selectOption('1');
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),STORAGE_KEY),'unreadable original');
+    assert.doesNotMatch(await page.locator('#app').textContent(), /saved on this device/i);
     await page.locator('[data-action="recover-save"]').waitFor();
   });
   await run('History Back and Forward restore the route for the bare app URL',async page=>{

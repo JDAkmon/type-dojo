@@ -29,6 +29,7 @@ export function courseStatus(bucket,era){
 export function recordChallenge(bucket,correct,now=Date.now()){
   if(!Number.isInteger(correct)||correct<0||correct>CHALLENGE_SIZE)throw new Error('Invalid challenge score.');
   const previous=bucket.challenge;
+  now = Math.max(now, previous?.lastAt ?? 0);
   bucket.challenge={attempts:(previous?.attempts||0)+1,bestCorrect:Math.max(previous?.bestCorrect||0,correct),lastCorrect:correct,lastAt:now,passedAt:previous?.passedAt??(correct>=CHALLENGE_PASS?now:null)};
   return bucket.challenge;
 }
@@ -75,6 +76,8 @@ function trainableRecords(bucket, era) {
 export function recordAnswer(bucket,key,correct,assisted=false,now=Date.now(),evidence=null) {
   key=normalizeKey(key);
   const old=bucket.records[key]||{attempts:0,correct:0,streak:0,due:0};
+  // A checkpoint may come from a device whose clock runs ahead of this one.
+  const last = Math.max(now, old.last ?? 0);
   const streak=correct&&!assisted?old.streak+1:0;
   const retained=correct&&!assisted&&(old.retained===true||(old.streak>=2&&now-old.last>=RETENTION_GAP));
   const delay=[0,60000,600000,86400000,259200000,604800000][Math.min(streak,5)];
@@ -82,7 +85,7 @@ export function recordAnswer(bucket,key,correct,assisted=false,now=Date.now(),ev
   const selected=evidence?.selected;
   if(!correct&&[0,.25,.5,1,2,4].includes(selected))wrongAnswers[selected]=(wrongAnswers[selected]||0)+1;
   const lastMistake=!correct&&evidence?{kind:evidence.kind==='move'?'move':'multiplier',selected:[0,.25,.5,1,2,4].includes(selected)?selected:null,betterType:typesFor('6').includes(evidence.betterType)?evidence.betterType:null,at:now}:old.lastMistake||null;
-  bucket.records[key]={attempts:old.attempts+1,correct:old.correct+Number(correct),streak,due:now+delay,last:now,assisted:(old.assisted||0)+Number(assisted),retained,wrongAnswers,lastMistake,moveMisses:correct&&!assisted?0:(old.moveMisses||0)};
+  bucket.records[key]={attempts:old.attempts+1,correct:old.correct+Number(correct),streak,due:now+delay,last,assisted:(old.assisted||0)+Number(assisted),retained,wrongAnswers,lastMistake,moveMisses:correct&&!assisted?0:(old.moveMisses||0)};
   bucket.xp+=correct?(assisted?4:10):2;
   const day=new Date(now).toLocaleDateString('en-CA');
   if(!bucket.days.includes(day)) bucket.days.push(day);
@@ -228,7 +231,7 @@ export function validateState(value) {
     const c=bucket.challenge;
     const battles=bucket.battles;
     if(battles!=null&&(!Number.isSafeInteger(battles.attempts)||battles.attempts<0||!Number.isSafeInteger(battles.correct)||battles.correct<0||battles.correct>battles.attempts))throw new Error('Invalid move battle history.');
-    if(c!=null&&(!Number.isSafeInteger(c.attempts)||c.attempts<1||!Number.isInteger(c.bestCorrect)||c.bestCorrect<0||c.bestCorrect>CHALLENGE_SIZE||!Number.isInteger(c.lastCorrect)||c.lastCorrect<0||c.lastCorrect>c.bestCorrect||!Number.isFinite(c.lastAt)||c.lastAt<0||(c.passedAt!==null&&(!Number.isFinite(c.passedAt)||c.passedAt<0||c.passedAt>c.lastAt||c.bestCorrect<CHALLENGE_PASS))))throw new Error('Invalid challenge history.');
+    if(c!=null&&(!Number.isSafeInteger(c.attempts)||c.attempts<1||!Number.isInteger(c.bestCorrect)||c.bestCorrect<0||c.bestCorrect>CHALLENGE_SIZE||!Number.isInteger(c.lastCorrect)||c.lastCorrect<0||c.lastCorrect>c.bestCorrect||!Number.isFinite(c.lastAt)||c.lastAt<0||(c.passedAt!==null&&(!Number.isFinite(c.passedAt)||c.passedAt<0||c.bestCorrect<CHALLENGE_PASS))))throw new Error('Invalid challenge history.');
     for(const [key,r] of Object.entries(bucket.records)) {
       const [a,def,...extra]=key.split('>'),ds=(def||'').split('+');
       if(extra.length||!ts.includes(a)||ds.length>2||new Set(ds).size!==ds.length||ds.some(d=>!ts.includes(d))||!r||['attempts','correct','streak'].some(k=>!Number.isSafeInteger(r[k])||r[k]<0)||r.correct>r.attempts||r.streak>r.correct||['due','last'].some(k=>!Number.isFinite(r[k])||r[k]<0)) throw new Error('Invalid matchup record.');
@@ -236,7 +239,7 @@ export function validateState(value) {
       if(r.moveMisses!==undefined&&(!Number.isSafeInteger(r.moveMisses)||r.moveMisses<0))throw new Error('Invalid move mistake count.');
       if(r.wrongAnswers!==undefined&&(!r.wrongAnswers||typeof r.wrongAnswers!=='object'||Array.isArray(r.wrongAnswers)||Object.entries(r.wrongAnswers).some(([v,n])=>![0,.25,.5,1,2,4].includes(Number(v))||!Number.isSafeInteger(n)||n<0)||Object.values(r.wrongAnswers).reduce(addRecordCounts,0)>r.attempts-r.correct))throw new Error('Invalid mistake history.');
       const m=r.lastMistake;
-      if(m!=null&&(!['multiplier','move'].includes(m.kind)||(m.selected!==null&&![0,.25,.5,1,2,4].includes(m.selected))||(m.betterType!==null&&!ts.includes(m.betterType))||!Number.isFinite(m.at)||m.at<0||m.at>r.last))throw new Error('Invalid last mistake.');
+      if(m!=null&&(!['multiplier','move'].includes(m.kind)||(m.selected!==null&&![0,.25,.5,1,2,4].includes(m.selected))||(m.betterType!==null&&!ts.includes(m.betterType))||!Number.isFinite(m.at)||m.at<0))throw new Error('Invalid last mistake.');
     }
   }
   // Copy only known fields to avoid using unexpected backup properties.
@@ -247,7 +250,9 @@ export function validateState(value) {
     for(const [key,r] of Object.entries(b.records)){
       const k=normalizeKey(key),m=r.lastMistake;
       // Preserve mastery earned before delayed recall was introduced. New records opt in explicitly.
-      const next={attempts:r.attempts,correct:r.correct,streak:r.streak,due:r.due,last:r.last,assisted:Number.isSafeInteger(r.assisted)&&r.assisted>=0?r.assisted:0,retained:r.retained??r.streak>=3,wrongAnswers:{...r.wrongAnswers},lastMistake:m?{kind:m.kind,selected:m.selected,betterType:m.betterType,at:m.at}:null,moveMisses:r.moveMisses||0};
+      // Older saves can have a later mistake or badge timestamp after a clock change.
+      const last = Math.max(r.last, m?.at ?? 0);
+      const next={attempts:r.attempts,correct:r.correct,streak:r.streak,due:r.due,last,assisted:Number.isSafeInteger(r.assisted)&&r.assisted>=0?r.assisted:0,retained:r.retained??r.streak>=3,wrongAnswers:{...r.wrongAnswers},lastMistake:m?{kind:m.kind,selected:m.selected,betterType:m.betterType,at:m.at}:null,moveMisses:r.moveMisses||0};
       const previous=records[k];
       if(!previous){records[k]=next;continue;}
       const latest=next.last>=previous.last?next:previous,wrongAnswers={...previous.wrongAnswers};
@@ -263,7 +268,7 @@ export function validateState(value) {
         moveMisses:addRecordCounts(previous.moveMisses,next.moveMisses)
       };
     }
-    clean.eras[era]={daily:{...b.daily},buddyStage:b.buddyStage||0,xp:b.xp,lessons:[...new Set(b.lessons)],days:[...new Set(b.days)],challenge:b.challenge?{attempts:b.challenge.attempts,bestCorrect:b.challenge.bestCorrect,lastCorrect:b.challenge.lastCorrect,lastAt:b.challenge.lastAt,passedAt:b.challenge.passedAt}:null,battles:b.battles?{attempts:b.battles.attempts,correct:b.battles.correct}:{attempts:0,correct:0},records};
+    clean.eras[era]={daily:{...b.daily},buddyStage:b.buddyStage||0,xp:b.xp,lessons:[...new Set(b.lessons)],days:[...new Set(b.days)],challenge:b.challenge?{attempts:b.challenge.attempts,bestCorrect:b.challenge.bestCorrect,lastCorrect:b.challenge.lastCorrect,lastAt:Math.max(b.challenge.lastAt,b.challenge.passedAt ?? 0),passedAt:b.challenge.passedAt}:null,battles:b.battles?{attempts:b.battles.attempts,correct:b.battles.correct}:{attempts:0,correct:0},records};
     if (b.lessonSets && Object.keys(b.lessonSets).length) clean.eras[era].lessonSets={...b.lessonSets};
     if (b.dualSets) clean.eras[era].dualSets=b.dualSets;
   }

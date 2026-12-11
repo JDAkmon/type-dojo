@@ -38,7 +38,7 @@ const prompts = {
   'Psychic>Poison': 'Mind over venom. A psychic sends a peacock of light swooping toward Arbok. Which one has the fangs, and which one has the advantage?',
   'Poison>Psychic': 'Now Arbok spits venom at the psychic. Did the peacock in the story stand guard, or did it do the attacking?',
   'Psychic>Dark': 'Picture a mind reader facing a mind shrouded in darkness. Can the reader reach it?',
-  'Poison>Steel': 'Picture a drop of venom on a metal shield. Can the metal itself be poisoned?',
+  'Poison>Steel': 'Picture a drop of venom on a metal shield. How much damage gets through the shield?',
   'Fighting>Dark': 'Picture a disciplined fighter facing a trickster. Who has the edge?',
   'Fire>Steel': 'Picture a steel bar inside a furnace. What does the heat do to the metal?',
   'Dragon>Fairy': 'Picture a dragon’s breath meeting a fairy’s protective spell. Can the attack get through?',

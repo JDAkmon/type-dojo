@@ -3,8 +3,27 @@ import assert from 'node:assert/strict';
 import {LESSONS, typesFor, dualEffectiveness} from '../src/data.js';
 import {pokemonForTypes} from '../src/pokemon.js';
 import {matchupKey} from '../src/matchup.js';
-import {freshState,recordAnswer,validateState,mastered,RETENTION_GAP,lessonQuestions,buildSession,buildStudySession,recentMistakes,stats} from '../src/progress.js';
+import {freshState,recordAnswer,recordChallenge,validateState,mastered,RETENTION_GAP,lessonQuestions,buildSession,buildStudySession,recentMistakes,stats} from '../src/progress.js';
 import {mistakeExplanation,recordMoveChoice} from '../src/battles.js';
+
+test('Progress and badges survive a transfer to a device with an earlier clock', () => {
+  const state = freshState(), bucket = state.eras['6'];
+  const key = 'Fire>Water';
+  recordAnswer(bucket, key, false, false, 6000, {selected:2});
+  recordAnswer(bucket, key, true, false, 5000);
+  recordChallenge(bucket, 16, 6000);
+  recordChallenge(bucket, 10, 5000);
+  assert.equal(bucket.records[key].last, 6000);
+  assert.equal(bucket.records[key].due, 65000);
+  assert.equal(bucket.challenge.lastAt, 6000);
+  assert.deepEqual(validateState(state), state);
+
+  // A pre-fix save stores the second device's earlier timestamps.
+  const previous = structuredClone(state);
+  previous.eras['6'].records[key].last = 5000;
+  previous.eras['6'].challenge.lastAt = 5000;
+  assert.deepEqual(validateState(previous), state);
+});
 
 test('Dual practice draws every real pair for every attacking type under the selected chart', () => {
   for (const era of ['1','2','6']) {

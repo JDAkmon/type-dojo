@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { SESSION_KEY } from '../src/session.js';
 import { STORAGE_KEY } from '../src/progress.js';
-import { mnemonic, multiplier } from '../src/data.js';
+import { ERAS, LABELS, mnemonic, multiplier } from '../src/data.js';
 
 function readSession(page) {
   return page.evaluate(key => JSON.parse(sessionStorage.getItem(key)),SESSION_KEY);
@@ -184,18 +184,23 @@ export async function runNavigationBrowserChecks(run,base) {
       const wrong = moves ? q.moves.findIndex(m=>m.value!==q.value) : q.value===0 ? 1 : 0;
       const right = moves ? q.moves.findIndex(m=>m.value===q.value) : q.value;
       const attribute = moves ? 'data-move' : 'data-answer';
+      assert.equal(await page.locator('.question-rules').textContent(), ERAS[era].name + ' rules');
       const context = await matchupContext(page);
       await page.locator(`[${attribute}="${wrong}"]`).click();
       const before = await page.evaluate(k=>localStorage.getItem(k),STORAGE_KEY);
       const text = await page.locator('.feedback.bad').textContent();
       if (moves) {
         assert.match(text,/best move/i);
+        assert.deepEqual(await page.locator('[data-move]:disabled .move-outcome').allTextContents(),
+          q.moves.map(m => multiplier(m.value) + ' · ' + LABELS[m.value]));
         assert.ok(text.includes(q.moves[wrong].move));
         assert.ok(text.includes(q.moves[right].move));
       }
       for (const defender of q.ds) assert.ok(text.includes(mnemonic(moves?q.moves[right].type:q.a,defender,era)));
       await page.locator('[data-action="retry"]').click();
       await assertFocusedAndVisible(page.locator(`[${attribute}]:enabled`).first());
+      assert.equal(await page.locator('.question-rules').textContent(), ERAS[era].name + ' rules');
+      assert.equal(await page.locator('.move-option.correct, .move-option:disabled').count(), 0);
       assert.deepEqual(await matchupContext(page),context);
       await page.locator(`[${attribute}="${right}"]`).click();
       await page.locator('.feedback.good').waitFor();

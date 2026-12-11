@@ -23,13 +23,16 @@ export function typeMatrix(attackers, defenders, era, {badge, typeIcon}) {
   </div>`;
 }
 
+export function factorExpression(attack, defenders, era) {
+  return defenders.map(type => multiplier(effectiveness(attack, type, era)).slice(0, -1)).join(' × ');
+}
+
 function dualChart(questions, era, {badge}) {
   const rows = questions.map(({a, ds, value}) => {
-    const factors = ds.map(defend => multiplier(effectiveness(a, defend, era)).slice(0, -1));
     return `<tr>
       <th scope="row">${badge(a)}</th>
       <td><div class="lesson-defenders">${ds.map(type => typeSymbolBadge(type)).join('<span aria-hidden="true">/</span>')}</div></td>
-      <td><div class="lesson-calculation"><span>${factors.join(' × ')} =</span> ${damageButton(a, ds, value)}</div></td>
+      <td><div class="lesson-calculation"><span>${factorExpression(a, ds, era)} =</span> ${damageButton(a, ds, value)}</div></td>
     </tr>`;
   });
   return `<div class="chart-wrap" role="region" tabindex="0" aria-label="Dual-type lesson chart">
